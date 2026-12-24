@@ -37,9 +37,12 @@ interface PullRequest {
   mergeable: string
 }
 
-interface Worktree {
+export interface Worktree {
   path: string
   branch?: string
+  head?: string
+  /** Its folder is gone. */
+  prunable?: true
 }
 
 const POLL_MS = 15_000
@@ -52,6 +55,21 @@ const NEVER_STARTED = /was not started because/
 
 const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
 const list = (items: { name: string, link: string }[]): string => items.map(({ name, link }) => `- ${name}: ${link}`).join('\n')
+
+/** Reads `git worktree list --porcelain`. The main checkout comes first. */
+export function parseWorktrees(porcelain: string): Worktree[] {
+  return porcelain.trim().split('\n\n').map((entry) => {
+    const field = (name: string): string | undefined => lines(entry).find(line => line === name || line.startsWith(`${name} `))?.slice(name.length + 1)
+    const branch = field('branch')?.replace(/^refs\/heads\//, '')
+    const head = field('HEAD')
+    return {
+      path: field('worktree')!,
+      ...branch === undefined ? {} : { branch },
+      ...head === undefined ? {} : { head },
+      ...field('prunable') === undefined ? {} : { prunable: true },
+    }
+  })
+}
 
 export async function finishBranch(options: FinishOptions): Promise<string> {
   const { run, signal, method, withoutCi } = options
@@ -86,12 +104,7 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
   return remotes.length === 0 ? finishLocally() : finishPullRequest()
 
   async function listWorktrees(cwd: string): Promise<Worktree[]> {
-    const entries = (await git(cwd, 'worktree', 'list', '--porcelain')).split('\n\n')
-    return entries.map((entry) => {
-      const field = (name: string): string | undefined => lines(entry).find(line => line.startsWith(`${name} `))?.slice(name.length + 1)
-      const checkedOut = field('branch')?.replace(/^refs\/heads\//, '')
-      return { path: field('worktree')!, ...checkedOut === undefined ? {} : { branch: checkedOut } }
-    })
+    return parseWorktrees(await git(cwd, 'worktree', 'list', '--porcelain'))
   }
 
   async function finishPullRequest(): Promise<string> {

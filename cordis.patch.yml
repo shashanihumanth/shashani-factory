@@ -3,6 +3,8 @@
       name: shashani-factory
     - id: shashani-factory-agent-preset
       name: shashani-factory/agent-preset
+    - id: shashani-factory-git-panel
+      name: shashani-factory/git-panel
     - id: shashani-factory-theme
       name: shashani-factory/theme
     - id: shashani-factory-web-search
