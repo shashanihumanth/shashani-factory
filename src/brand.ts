@@ -45,6 +45,7 @@ export const TAB_SCRIPT = `{
   for (const link of document.querySelectorAll('link[rel=icon]')) link.href = ${JSON.stringify(`data:image/svg+xml,${encodeURIComponent(MARK)}`)}
   const rename = () => {
     const title = document.title.replace(/DeepSeek Harness$/, 'Shashani Factory')
+    // Without this check, the observer would call itself forever.
     if (title !== document.title) document.title = title
   }
   rename()
