@@ -110,9 +110,10 @@ const scaled = (px: number): string => `calc(${px}px + var(--dsh-content-font-de
 /**
  * The buttons below a message, as close together and with lines as thick as in the Claude app. The doubled attribute
  * outranks dsh's own rules, which load later. The margin keeps the first icon in line with the text above it. dsh
- * draws icons from shared symbols that only an inherited variable can reach; other icons keep its 1px.
+ * draws icons from shared symbols that only an inherited variable can reach; other icons keep its 1px. The Workspaces
+ * buttons below use the same variable.
  */
-export const MESSAGE_ACTIONS_STYLE = [
+const MESSAGE_ACTIONS_STYLE = [
   'div[data-clock][data-clock]{gap:0}',
   `${ACTION}{width:${scaled(24)};height:${scaled(24)};padding:0}`,
   `div[data-clock][data-clock] button[type] svg{width:${scaled(14)};height:${scaled(14)};--shashani-icon-stroke:1.5}`,
@@ -124,7 +125,7 @@ export const MESSAGE_ACTIONS_STYLE = [
 const WORKSPACES = '[data-sidebar-workspace-header]:has(input[tabindex="-1"])'
 
 /** Search, view options and add, next to "Workspaces" in the sidebar: the same buttons as below a message. */
-export const WORKSPACE_ACTIONS_STYLE = [
+const WORKSPACE_ACTIONS_STYLE = [
   `${WORKSPACES},${WORKSPACES} div{gap:0}`,
   `${WORKSPACES} button{width:24px;height:24px;color:${pair('muted')}}`,
   `${WORKSPACES}>div:has(input){max-width:24px}`,
@@ -135,7 +136,7 @@ export const WORKSPACE_ACTIONS_STYLE = [
   '#dsw-icon-project-add-outline-regular>[fill=currentColor]{stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
 ].join('')
 
-/** Session rows and search results in the sidebar. Rows of other trees, such as subagents, have no `aria-selected`. */
+/** Session rows and search results in the sidebar. The rows of subagents, which also show a state, have no `aria-selected`. */
 const SESSION = '[role=treeitem][aria-selected]'
 
 /**
