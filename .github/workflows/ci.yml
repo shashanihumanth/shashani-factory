@@ -44,6 +44,8 @@ jobs:
       - name: Install the package into the web profile and check that every component activates
         run: |
           dsh plugin --profile web add ./shashani-factory.tgz
+          # Off by default in dsh. The delivery rules of the preset need its worktree tools.
+          dsh plugin --profile web add "@deepseek-ai/dsh-experimental-forge-bundle@$(dsh --version)"
           dsh --profile web --dump-config | grep '^# == shashani-factory$'
           printf -- '- insert:\n    - id: preset-health\n      name: %s\n' "$PWD/tests/preset-health.mjs" > preset-health.yml
           timeout 90 dsh web --patch preset-health.yml --no-open > web.log 2>&1 &

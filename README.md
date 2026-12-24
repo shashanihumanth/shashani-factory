@@ -15,7 +15,19 @@ Adds **Factory** to the agent presets. It has everything in Standard mode plus t
 - Each new message comes with a short reminder to load the matching skills. Subagents get it too. It is a reminder, so the agent can still miss one.
 - Run `/setup-matt-pocock-skills` once in each repository. It records the issue tracker and the docs layout that several skills use.
 - A project skill with the same name replaces the one in the preset.
+- Every change gets its own worktree, branch and pull request. The agent waits for CI, merges when every check passed, and removes the worktree and the branch. See [How changes are delivered](#how-changes-are-delivered).
 - If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
+
+#### How changes are delivered
+
+This needs dsh's own **Change requests & worktrees** plugin, which is off by default: switch it on in **Plugins**. Without it, the agent gets none of these rules.
+
+- The `finish_branch` tool does the merge. It waits up to 30 minutes for CI and merges only the exact commit whose checks passed. Pull requests from the agent are squashed.
+- The agent cannot run `gh pr merge` itself. You can still merge on GitHub, and then ask the agent to clean up.
+- A failed check always stops the merge. If no CI ran, for example because the account is out of GitHub Actions minutes, dsh asks you first. A session with full access never asks, so there you merge on GitHub yourself and the agent cleans up.
+- Without a remote, the branch is merged locally after the agent has run the checks.
+- Uncommitted files are never deleted. The tool stops when the worktree, or another worktree inside it, still has work.
+- GitHub needs the [`gh`](https://cli.github.com/) CLI, signed in. Other hosts are not supported.
 
 ### Web search
 
@@ -41,6 +53,7 @@ The default address is `http://127.0.0.1:8080`. To change it, add this to `~/.ds
 - Node.js 24 or later
 - pnpm
 - A SearXNG instance, for web search
+- Git, and the `gh` CLI for repositories on GitHub
 
 ## Install
 

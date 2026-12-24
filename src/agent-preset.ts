@@ -24,6 +24,7 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
     // Cloned because dsh writes generated ids into the rows it mounts.
     plugins: [
       ...structuredClone(base.plugins),
+      { id: 'factory-delivery', name: 'shashani-factory/delivery' },
       { id: 'factory-persona', name: 'shashani-factory/persona' },
       {
         id: 'factory-skills',

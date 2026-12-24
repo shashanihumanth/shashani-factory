@@ -1,17 +1,19 @@
-/** Loaded into dsh by CI: prints whether the Factory preset and its skills work, because dsh logs neither a broken preset nor a missing skill folder. */
+/** Loaded into dsh by CI: prints whether the Factory preset, its skills and its tools work, because dsh logs nothing when they do not. */
 export const name = 'preset-health'
-export const inject = ['agentPresets', 'agents', 'loader', 'sessionController', 'skills']
+export const inject = ['agentPresets', 'agents', 'loader', 'sessionController', 'skills', 'tools']
 
 export function apply(ctx) {
   const check = async () => {
     await ctx.loader.await()
     const { broken } = await ctx.agentPresets.resolve('factory')
     if (broken) return broken
-    // Skills belong to the preset, so only a session that uses it can see them.
+    // Skills and tools belong to the preset, so only a session that uses it can see them.
     const cwd = process.cwd()
     const { sessionId } = await ctx.sessionController.create({ cwd, agentPreset: 'factory' })
-    const skills = await ctx.skills.list({ cwd, scope: ctx.agents.get(sessionId) })
-    return skills.some(skill => skill.provider === 'shashani-factory') ? 'ok' : 'the preset has no skills'
+    const agent = ctx.agents.get(sessionId)
+    const skills = await ctx.skills.list({ cwd, scope: agent })
+    if (!skills.some(skill => skill.provider === 'shashani-factory')) return 'the preset has no skills'
+    return ctx.tools.get('finish_branch', agent) ? 'ok' : 'the preset has no finish_branch tool'
   }
   // Not awaited: the loader also waits for this plugin to start.
   void check().then(result => console.log(`preset-health: ${result}`), error => console.log(`preset-health: ${error.message}`))
