@@ -110,7 +110,7 @@ test('the page gets the colors, logo and name while the component is on, and non
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, {} as never)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'script'])
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'script'])
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',

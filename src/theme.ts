@@ -120,6 +120,21 @@ export const MESSAGE_ACTIONS_STYLE = [
   '[data-turn-tail]>div[data-clock][data-clock]{margin-left:-5px}',
 ].join('')
 
+/** The open sidebar, whose search field takes no focus until it opens. The narrow sidebar has no field. */
+const WORKSPACES = '[data-sidebar-workspace-header]:has(input[tabindex="-1"])'
+
+/** Search, view options and add, next to "Workspaces" in the sidebar: the same buttons as below a message. */
+export const WORKSPACE_ACTIONS_STYLE = [
+  `${WORKSPACES},${WORKSPACES} div{gap:0}`,
+  `${WORKSPACES} button{width:24px;height:24px;color:${pair('muted')}}`,
+  `${WORKSPACES}>div:has(input){max-width:24px}`,
+  `${WORKSPACES} button svg{width:14px;height:14px;--shashani-icon-stroke:1.5;--shashani-icon-outline:.7}`,
+  // The magnifier fills its box, while the other icons leave a border of 1px.
+  `${WORKSPACES} button[aria-expanded] svg{width:12px;height:12px}`,
+  // The folder is a filled outline, 1 of 16 units thick, so a line around it brings it to 1.5px. Elsewhere it gets none.
+  '#dsw-icon-project-add-outline-regular>[fill=currentColor]{stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
+].join('')
+
 /** Session rows and search results in the sidebar. Rows of other trees, such as subagents, have no `aria-selected`. */
 const SESSION = '[role=treeitem][aria-selected]'
 
@@ -145,6 +160,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
       { kind: 'style', text: SCOPED_STYLE },
       { kind: 'style', text: MESSAGE_ACTIONS_STYLE },
+      { kind: 'style', text: WORKSPACE_ACTIONS_STYLE },
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
