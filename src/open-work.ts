@@ -1,5 +1,6 @@
 /** Finds the open branches of a repository and the stage each one is in. Knows Git and GitHub, not dsh. */
 import { type RollupEntry, rollupChecks, summarizeChecks } from './checks.ts'
+import path from 'node:path'
 import { type CommandResult, parseWorktrees, type Worktree } from './finish-branch.ts'
 
 export type Stage = 'working' | 'draft' | 'running' | 'failed' | 'conflict' | 'unchecked' | 'ready' | 'cleanup'
@@ -141,14 +142,20 @@ export function findHeads({ primary, worktrees, refs, base }: Repository): { nam
     return name === undefined || name === base.name ? [] : [{ name, hash, date, worktree: worktrees.find(({ branch }) => branch === name) }]
   })
   const detached = worktrees.filter(worktree => worktree.branch === undefined && worktree !== primary)
-    .map(worktree => ({ name: worktree.head!.slice(0, 7), hash: worktree.head!, date: Number.POSITIVE_INFINITY, worktree }))
+    .map(worktree => ({
+      // Several worktrees can be at one commit, so the hash alone does not tell them apart.
+      name: `${path.basename(worktree.path)}@${worktree.head!.slice(0, 7)}`,
+      hash: worktree.head!,
+      date: Number.POSITIVE_INFINITY,
+      worktree,
+    }))
   return [...branches, ...detached]
 }
 
-/** Splits `Add a theme (#27)`, the title that GitHub gives a squashed commit. */
+/** Finds the pull request in `Add a theme (#27)` and `Merge pull request #27 from owner/theme`, the titles GitHub gives. */
 export function splitTitle(subject: string, github: PullRequests | undefined): Pick<Commit, 'title' | 'pullRequest'> {
   const repository = [...github?.open ?? [], ...github?.merged ?? []][0]?.url.replace(/\/pull\/\d+$/, '')
-  const [, title, number] = /^(.*\S)\s+\(#(\d+)\)$/.exec(subject) ?? []
+  const [, title, number] = /^(.*\S)\s+\(#(\d+)\)$/.exec(subject) ?? /^(Merge pull request #(\d+) from .*)$/.exec(subject) ?? []
   return title === undefined || repository === undefined ? { title: subject } : { title, pullRequest: { number: Number(number), url: `${repository}/pull/${number}` } }
 }
 
@@ -162,6 +169,7 @@ export async function readOpenWork(cwd: string, run: Run, pullRequests: ReadPull
     git(top, 'log', '--no-show-signature', '--first-parent', `--max-count=${RECENT_COMMITS}`, '--format=%H%x00%s', base.ref, '--'),
   ])
 
+  let ownCommits: Promise<Set<string>> | undefined
   const heads = findHeads(repository)
   const local = heads.filter(({ name }) => !KEPT.test(name))
   const items = await Promise.all(local.map(async ({ name, hash, date, worktree }) => {
@@ -217,7 +225,9 @@ export async function readOpenWork(cwd: string, run: Run, pullRequests: ReadPull
 
   /** A new branch is also part of the default branch, but as one of its own commits and not through a merge. */
   async function isUnstarted(hash: string): Promise<boolean> {
-    return lines(await git(top, 'rev-list', '--first-parent', '--max-count=20000', base.ref)).includes(hash)
+    // Read once, because a repository can have hundreds of merged branches.
+    ownCommits ??= git(top, 'rev-list', '--first-parent', '--max-count=20000', base.ref).then(text => new Set(lines(text)))
+    return (await ownCommits).has(hash)
   }
 
   /** Counts merge commits that brought in a branch, and not the default branch. */

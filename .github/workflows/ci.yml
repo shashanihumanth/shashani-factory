@@ -68,7 +68,7 @@ jobs:
           grep -q 'conversation\.session\.panel\.section' dsh-client-ui-session-panel/lib/client.js
           grep -q 'conversation\.session\.panel\.fold' dsh-client-ui-session-panel/lib/client.js
           grep -q 'data-session-panel-row' dsh-client-ui-session-panel/lib/client.js
-          grep -q 'sidebar\.right\.pane\.tab' dsh-client-ui-sidebar-right/lib/client.js
+          grep -q 'sidebar\.right\.pane\.tab\.title' dsh-client-ui-sidebar-right/lib/client.js
           grep -q 'requestDraftInitialization' dsh-client-ui-conversation/lib/client.js
           grep -q 'agentPreset' dsh-client-ui-agent-preset/lib/client.js
           grep -q 'sidebarRightTabs' dsh-client-ui-sidebar-right/lib/client.js

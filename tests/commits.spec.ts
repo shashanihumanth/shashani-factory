@@ -105,6 +105,12 @@ test('changed lines that look like the start of a hunk stay in their hunk', () =
   assert.deepEqual(parseHunks('--- a/x\n+++ b/x\n@@ -1 +1,2 @@ title\n-@@ old\n+@@ new\n+--- more\n\\ No newline at end of file\n'), [{ oldText: '@@ old\n', newText: '@@ new\n--- more\n' }])
 })
 
+test('a file that became a folder, and empty lines without a space, are read right', () => {
+  const patch = 'diff --git a/x b/x\n--- a/x\n+++ /dev/null\n@@ -1 +0,0 @@\n-file\ndiff --git a/x/y b/x/y\n--- /dev/null\n+++ b/x/y\n@@ -0,0 +1 @@\n+folder\n'
+  assert.deepEqual(parseHunks(patch), [{ oldText: 'file\n', newText: '' }, { oldText: '', newText: 'folder\n' }])
+  assert.deepEqual(parseHunks('@@ -1,3 +1,3 @@\n one\n\n-two\n+TWO\n'), [{ oldText: 'one\n\ntwo\n', newText: 'one\n\nTWO\n' }])
+})
+
 test('the checks of a pull request are summed up, and no answer is not a result', async () => {
   const answer = (stdout: string, exitCode = 0) => readChecks(main, async () => ({ stdout, stderr: '', exitCode }), 4)
   assert.equal(await answer('{"statusCheckRollup":[]}'), 'none')

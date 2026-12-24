@@ -75,9 +75,10 @@ window.__ModuleLoader__.load({
  * the graph and one commit. src/git-panel.ts serves the data and the style.
  */
 function addGitPanel(ctx, require, { path: gitPath }) {
-  const { createElement: h, useEffect, useReducer, useRef, useState } = require('react')
+  const { createElement: h, Fragment, useEffect, useMemo, useReducer, useRef, useState } = require('react')
   const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
   const REFRESH_MS = 10_000
+  const CHECKS_REFRESH_MS = 30_000
   // dsh folds a list after five rows, and only when that hides at least two.
   const SHOWN = 5
   const PAGE = 200
@@ -141,10 +142,10 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   }))
 
   /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. */
-  function useLive(url, running, isVisible = true) {
+  function useLive(url, running, isVisible = true, refreshMs = REFRESH_MS) {
     const [text, setText] = useState()
     useEffect(() => {
-      if (!isVisible) return
+      if (!url || !isVisible) return
       let timer
       let request
       const read = async (fresh) => {
@@ -159,7 +160,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         } catch (error) {
           if (!signal.aborted) console.warn('[shashani-factory] could not read the repository', error)
         }
-        if (!signal.aborted) timer = setTimeout(read, REFRESH_MS)
+        if (!signal.aborted) timer = setTimeout(read, refreshMs)
       }
       const onVisibility = () => void read()
       void read(true)
@@ -170,7 +171,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         request?.abort()
       }
     }, [url, running, isVisible])
-    return text === undefined ? undefined : JSON.parse(text)
+    return useMemo(() => text === undefined ? undefined : JSON.parse(text), [text])
   }
 
   /** Reads something that never changes, such as a commit. `undefined` while it loads, `null` when it cannot be read. */
@@ -356,10 +357,10 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   const Changes = ({ added, deleted, from }) => added === undefined || (from && added + deleted === 0) ? h('span', { className: 'shashani-git-quiet' }, from ? 'renamed' : 'binary')
     : h('span', { className: 'shashani-git-changes' }, h('span', null, `+${added}`), ' ', h('span', null, `−${deleted}`))
 
-  function Details({ sessionId, hash, commit, row, onSelect, onFile }) {
+  function Details({ sessionId, hash, commit, row, isVisible, onSelect, onFile }) {
     const { title, body, author, date, parents, files } = commit
     const pullRequest = row?.pullRequest
-    const checks = CHECKS[useOnce(pullRequest && gitUrl(sessionId, 'checks', { number: pullRequest.number }))?.state]
+    const checks = CHECKS[useLive(pullRequest && gitUrl(sessionId, 'checks', { number: pullRequest.number }), undefined, isVisible, CHECKS_REFRESH_MS)?.state]
     const total = key => files.reduce((sum, file) => sum + (file[key] ?? 0), 0)
     return h('div', { className: 'shashani-git-details' },
       h('h3', null, row?.title ?? title),
@@ -418,16 +419,16 @@ function addGitPanel(ctx, require, { path: gitPath }) {
 
   const VIEWS = [{ value: 'details', label: 'Commit details' }, { value: 'content', label: 'Content' }, { value: 'diff', label: 'Diff' }]
 
-  function CommitPane({ sessionId, hash, row, onSelect, onClose }) {
+  function CommitPane({ sessionId, hash, row, isVisible, onSelect, onClose }) {
     const commit = useOnce(gitUrl(sessionId, 'commit', { commit: hash }))
     const [view, setView] = useState('details')
     const [picked, setPicked] = useState()
     const file = commit?.files.find(({ path }) => path === picked) ?? commit?.files[0]
     let content
     if (commit === undefined) content = h('div', { className: 'shashani-git-note' }, 'Loading…')
-    else if (commit === null) content = h('div', { className: 'shashani-git-note' }, 'This commit is not on this computer.')
+    else if (commit === null) content = h('div', { className: 'shashani-git-note' }, 'This commit could not be read. It may not be on this computer.')
     else if (view === 'details') {
-      content = h(Details, { sessionId, hash, commit, row, onSelect, onFile: ({ path }) => {
+      content = h(Details, { sessionId, hash, commit, row, isVisible, onSelect, onFile: ({ path }) => {
         setPicked(path)
         setView('diff')
       } })
@@ -450,7 +451,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     // A click in the panel opens this tab again with another commit.
     useEffect(() => { if (navigation.params?.commit) setSelected(navigation.params.commit) }, [navigation.revision])
     const history = useLive(gitUrl(sessionId, 'history', { limit, ...scope === 'session' && { 'session-only': '' } }), useRunning(useSessionStatus, sessionId), visible)
-    if (!history) return h('div', { className: 'shashani-git-tab' })
+    if (!history) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'Loading…'))
     const { commits, hasMore } = history
     if (commits.length === 0) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'This folder has no Git history yet.'))
     return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-split' },
@@ -459,7 +460,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         h('div', { id: `shashani-git-scope-${scope}-panel`, role: 'tabpanel', 'aria-labelledby': `shashani-git-scope-${scope}`, className: 'shashani-git-pane' },
           h(Graph, { commits, selected, onSelect: setSelected }),
           hasMore && h(ui.Button, { variant: 'outline', size: 'sm', onClick: () => setLimit(limit + PAGE) }, 'Show more'))),
-      selected && h(CommitPane, { key: selected, sessionId, hash: selected, row: commits.find(({ hash }) => hash === selected), onSelect: setSelected, onClose: () => setSelected(undefined) })))
+      selected && h(CommitPane, { key: selected, sessionId, hash: selected, row: commits.find(({ hash }) => hash === selected), isVisible: visible, onSelect: setSelected, onClose: () => setSelected(undefined) })))
   }
 
   ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register(
@@ -468,4 +469,8 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     GitSection,
   ))
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB }, GitTab))
+  ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
+    { name: 'sidebar.right.pane.tab.title', key: TAB },
+    () => h(Fragment, null, h(ui.IconBranchOutlineRegular, { size: 16, 'aria-hidden': true }), 'Git'),
+  ))
 }
