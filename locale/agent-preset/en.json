@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Factory preset",
-    "description": "Adds the Factory agent preset, which has everything in Standard mode and leaves the presets that come with dsh unchanged. Pick it when you start a session, or make it the default in Settings. Before you switch this off, choose another default preset. Sessions that use Factory cannot continue while it is off."
+    "description": "Adds the Factory agent preset, which has everything in Standard mode, gives the agent the name and voice of Veda, and leaves the presets that come with dsh unchanged. Pick it when you start a session, or make it the default in Settings. Before you switch this off, choose another default preset. Sessions that use Factory cannot continue while it is off."
   }
 }

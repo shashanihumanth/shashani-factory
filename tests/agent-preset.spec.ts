@@ -29,8 +29,14 @@ test('has every Standard plugin, expressions and groups included, without sharin
   ])
   assert.equal(preset.id, 'factory')
   assert.equal(preset.name, 'Factory')
-  assert.deepEqual(preset.plugins, plugins)
+  assert.deepEqual(preset.plugins.slice(0, plugins.length), plugins)
   assert.notEqual(preset.plugins[1], plugins[1])
+})
+
+test('every plugin added to Standard is loadable', async () => {
+  const added = (await register([{ id: 'preset-standard', config: { id: 'standard', plugins: [] } }])).plugins as { name: string }[]
+  assert.ok(added.length > 0)
+  for (const row of added) assert.equal(typeof (await import(row.name)).apply, 'function')
 })
 
 test('fails loudly when dsh has no Standard preset', async () => {
