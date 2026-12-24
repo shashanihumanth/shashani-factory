@@ -8,7 +8,7 @@ Shashani Factory is a plugin that turns [DeepSeek Harness](https://github.com/de
 
 Adds **Factory** to the agent presets. It has everything in Standard mode, and the presets that come with dsh stay unchanged. The skills, prompts and hooks of Shashani Factory will go into this preset only.
 
-- Pick it when you start a session, or make it the default in **Settings**.
+- Pick it when you start a session, or make it the default in **Settings → Agent presets**.
 - It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
 - If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
 
@@ -64,14 +64,16 @@ pnpm build
 pnpm test
 ```
 
-Each feature is its own component. To add one named `example`:
+Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`. They must work for any tech stack.
+
+Anything else, such as a shared service or a UI panel, is its own component. To add one named `example`:
 
 1. Write the plugin in `src/example.ts`.
 2. Add its texts in `locale/example/en.json` and its icon in `icons/example.svg`.
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-`pnpm test` checks that every row loads and has a title, a description and an icon.
+`pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset works.
 
 The plugin never edits dsh's own files. It changes dsh only through its rows in `cordis.patch.yml`.
 

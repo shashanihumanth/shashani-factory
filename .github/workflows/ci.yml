@@ -45,8 +45,11 @@ jobs:
         run: |
           dsh plugin --profile web add ./shashani-factory.tgz
           dsh --profile web --dump-config | grep '^# == shashani-factory$'
-          timeout 90 dsh web --no-open > web.log 2>&1 &
+          printf -- '- insert:\n    - id: preset-health\n      name: %s\n' "$PWD/tests/preset-health.mjs" > preset-health.yml
+          timeout 90 dsh web --patch preset-health.yml --no-open > web.log 2>&1 &
           # dsh prints components that did not activate, then its address.
           timeout 60 sh -c 'until grep -q "^dsh web: http" web.log; do sleep 1; done'
           # Not `! grep`, whose failure does not stop the step.
           if grep -A 2 'shashani-factory' web.log; then exit 1; fi
+          timeout 30 sh -c 'until grep "^preset-health: " web.log; do sleep 1; done'
+          grep -qx 'preset-health: ok' web.log
