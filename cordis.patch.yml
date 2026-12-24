@@ -1,3 +1,11 @@
 - insert:
     - id: shashani-factory
       name: shashani-factory
+    - id: shashani-factory-web-search
+      name: shashani-factory/web-search
+
+# dsh replaces the whole config, so its own fetchProvider is restated.
+- id: web
+  config:
+    searchProvider: searxng
+    fetchProvider: http

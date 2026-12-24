@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web search",
+    "description": "Search the web through your own SearXNG instance instead of the DeepSeek search API. SearXNG must be running with JSON output enabled. If you switch this off, pick another provider in Web search and fetch, or searches fail."
+  }
+}

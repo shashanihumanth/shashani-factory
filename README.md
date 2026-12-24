@@ -2,13 +2,31 @@
 
 Shashani Factory is a plugin that turns [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) into a software factory. It is one bundle made of separate components, and you can switch each one on or off in **Plugins**.
 
-This first release is the foundation. It installs cleanly and does not change how dsh behaves yet. Features will arrive as components.
+## Components
+
+### Web search
+
+The `web_search` tool uses your own [SearXNG](https://docs.searxng.org/) instance instead of the DeepSeek search API, for every model and subagent. It needs no API key. Web fetch still uses the direct fetch built into dsh.
+
+- SearXNG must be running, with `json` listed under `search.formats` in its `settings.yml`.
+- Searches use the engines in SearXNG's `general` category, best score first.
+- If SearXNG fails, the search reports an error. It never falls back to a paid provider.
+- If you switch the component off, choose another provider in **Plugins → Web search and fetch**. Until then, searches fail.
+
+The default address is `http://127.0.0.1:8080`. To change it, add this to `~/.dsh/profiles/web/cordis.patch.yml`:
+
+```yaml
+- id: shashani-factory-web-search
+  config:
+    baseURL: http://127.0.0.1:8888
+```
 
 ## Requirements
 
 - dsh 0.3.x, from 0.3.0-rc.5
 - Node.js 24 or later
 - pnpm
+- A SearXNG instance, for web search
 
 ## Install
 
