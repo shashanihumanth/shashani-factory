@@ -4,6 +4,14 @@ Shashani Factory is a plugin that turns [DeepSeek Harness](https://github.com/de
 
 ## Components
 
+### Factory preset
+
+Adds **Factory** to the agent presets. It has everything in Standard mode, and the presets that come with dsh stay unchanged. The skills, prompts and hooks of Shashani Factory will go into this preset only.
+
+- Pick it when you start a session, or make it the default in **Settings**.
+- It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
+- If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
+
 ### Web search
 
 The `web_search` tool uses your own [SearXNG](https://docs.searxng.org/) instance instead of the DeepSeek search API, for every model and subagent. It needs no API key. Web fetch still uses the direct fetch built into dsh.
