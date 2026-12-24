@@ -52,11 +52,14 @@ export function apply(ctx: Context): void {
     })
 
     // Some models skip step 1 now and then, so the first change in the user's checkout is stopped once.
-    const reminded = new WeakSet<Agent['session']>()
+    // Edits that were sent together are all stopped: the agent has not read the message yet.
+    const reminded = new WeakMap<Agent['session'], object>()
     scope.on('tools/pre-execute', async (exec, next) => {
       const decision = await next()
       const { agent, signal } = exec
-      if (decision.kind !== 'allow' || agent === undefined || agent.session.header.origin === 'subagent' || reminded.has(agent.session)) return decision
+      if (decision.kind !== 'allow' || agent === undefined || agent.session.header.origin === 'subagent') return decision
+      const step = exec.toolStep ?? exec
+      if ((reminded.get(agent.session) ?? step) !== step) return decision
       const { command, file_path: file } = exec.arguments as { command?: unknown, file_path?: unknown }
       const isBranching = exec.name === 'bash' && typeof command === 'string' && NEW_BRANCH.test(command)
       if (!isBranching && !EDIT_TOOLS.has(exec.name)) return decision
@@ -66,7 +69,7 @@ export function apply(ctx: Context): void {
       const [top, gitDir, commonDir] = stdout.split('\n')
       if (exitCode !== 0 || gitDir !== commonDir) return decision
       if (typeof file === 'string' && path.relative(top!, path.resolve(cwd, file)).startsWith('..')) return decision
-      reminded.add(agent.session)
+      reminded.set(agent.session, step)
       return { kind: 'deny', reason: 'Nothing was changed: this is the user\'s main checkout. Call enter_worktree first, then make the change there. Only if the user asked to work here directly, repeat the call and it will run.' }
     })
 

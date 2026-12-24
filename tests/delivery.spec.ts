@@ -75,18 +75,18 @@ test('dsh asks the user before a merge without CI', async () => {
   assert.equal(await decide('finish_branch', { without_ci: true }, 'allow', 'never'), 'deny')
 })
 
-test('stops the first change in the main checkout once, and nothing else', async () => {
+test('stops the first step that changes the main checkout, and nothing else', async () => {
   const main = realpathSync(mkdtempSync(path.join(tmpdir(), 'delivery-')))
   try {
     const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd: main, stdio: 'pipe' })
     const attempts = async (cwd: string, name: string, args: object, agent = session()): Promise<string[]> => {
       const listener = load('ask', cwd).listeners[0]!
-      const kinds = []
-      for (let i = 0; i < 2; i++) kinds.push((await listener({ name, arguments: args, agent, signal: new AbortController().signal } as Parameters<Listener>[0], async () => ({ kind: 'allow' }))).kind)
-      return kinds
+      const send = async (toolStep: object) => (await listener({ name, arguments: args, agent, toolStep, signal: new AbortController().signal } as Parameters<Listener>[0], async () => ({ kind: 'allow' }))).kind
+      const step = {}
+      return [await send(step), await send(step), await send({})]
     }
     const edit = { file_path: 'a.txt' }
-    const allowed = ['allow', 'allow'], once = ['deny', 'allow']
+    const allowed = ['allow', 'allow', 'allow'], once = ['deny', 'deny', 'allow']
     assert.deepEqual(await attempts(main, 'edit', edit), allowed, 'not a repository')
     git('init', '--quiet')
     assert.deepEqual(await attempts(main, 'edit', edit), allowed, 'no commits yet')
