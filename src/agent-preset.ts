@@ -7,7 +7,7 @@ import type { PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
 export const name = 'shashani-factory-agent-preset'
 export const inject = ['agentPresets', 'loader']
 
-const SKILLS_DIR = fileURLToPath(new URL('../skills/mattpocock', import.meta.url))
+const SKILL_DIRS = ['mattpocock', 'factory'].map(directory => fileURLToPath(new URL(`../skills/${directory}`, import.meta.url)))
 const BASE_ROW = 'preset-standard'
 
 export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, void, void> {
@@ -30,7 +30,7 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
         id: 'factory-skills',
         name: '@deepseek-ai/dsh-skill-filesystem',
         // Standard's own row still provides the user's and the project's skills.
-        config: { providerName: 'shashani-factory', includeDefaultRoots: false, customSkillDirs: [SKILLS_DIR], watch: false },
+        config: { providerName: 'shashani-factory', includeDefaultRoots: false, customSkillDirs: SKILL_DIRS, watch: false },
       },
       { id: 'factory-skill-extras', name: 'shashani-factory/skill-extras' },
       { id: 'factory-skill-reminder', name: 'shashani-factory/skill-reminder' },
