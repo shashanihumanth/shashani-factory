@@ -100,12 +100,16 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   const openLink = url => window.open(url, '_blank', 'noopener,noreferrer')
   const gitUrl = (sessionId, view, query = {}) => `${gitPath}?${new URLSearchParams({ session: sessionId, view, ...query })}`
 
+  /** The Git icon for the Start page of the sidebar, with the canvas, margins and bold lines of dsh's own pictures there. */
+  const GitArtwork = ({ size = 36, className }) => h('svg', { width: size, height: size, className, viewBox: '0 0 36 36', fill: 'none', stroke: '#D97757', strokeWidth: 2.5 },
+    h('path', { d: 'M7.5 18H15L21.6 12.2M15 18L21.6 23.8' }), h('circle', { cx: 24, cy: 10.5, r: 3 }), h('circle', { cx: 24, cy: 25.5, r: 3 }))
+
   /** Set while dsh has a right sidebar. */
   let openGraph
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
     scope.effect(() => scope.sidebarRightTabs.register({
       id: TAB, kind: TAB, title: () => 'Git',
-      guide: [{ id: 'graph', order: 70, title: () => 'Git', description: () => 'Commits and branches of this repository', icon: ui.IconBranchOutlineRegular }],
+      guide: [{ id: 'graph', order: 70, title: () => 'Git', description: () => 'Commits and branches of this repository', icon: GitArtwork }],
     }))
     scope.effect(() => {
       openGraph = commit => scope.sidebarRight.openTab(TAB, commit && { params: { commit } })

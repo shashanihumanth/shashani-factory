@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
