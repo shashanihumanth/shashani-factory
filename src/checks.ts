@@ -50,3 +50,25 @@ export function summarizeChecks(checks: Check[], runs: WorkflowRun[]): CheckSumm
   // Skipped checks alone prove nothing.
   return { state: checks.some(({ bucket }) => bucket === 'pass') ? 'passed' : 'none', items: [] }
 }
+
+/** One entry of `statusCheckRollup` from `gh pr list --json statusCheckRollup`: a job, or the status of another service. */
+export type RollupEntry =
+  | { __typename: 'CheckRun', name: string, workflowName: string, status: string, conclusion: string, detailsUrl: string, startedAt: string }
+  | { __typename: 'StatusContext', context: string, state: string, targetUrl: string, startedAt: string }
+
+const BUCKETS: Record<string, Check['bucket']> = {
+  SUCCESS: 'pass', NEUTRAL: 'skipping', SKIPPED: 'skipping', CANCELLED: 'cancel',
+  FAILURE: 'fail', ERROR: 'fail', TIMED_OUT: 'fail', ACTION_REQUIRED: 'fail', STARTUP_FAILURE: 'fail', STALE: 'fail',
+}
+
+/** The checks of a pull request as `gh pr checks` lists them. The rollup also holds runs that a newer one replaced. */
+export function rollupChecks(rollup: RollupEntry[]): Check[] {
+  const latest = new Map<string, Check>()
+  for (const entry of [...rollup].sort((a, b) => (a.startedAt ?? '').localeCompare(b.startedAt ?? ''))) {
+    const [name, key, result, link] = entry.__typename === 'CheckRun'
+      ? [entry.name, `${entry.workflowName}/${entry.name}`, entry.status === 'COMPLETED' ? entry.conclusion : '', entry.detailsUrl]
+      : [entry.context, entry.context, entry.state, entry.targetUrl]
+    latest.set(key, { name, bucket: BUCKETS[result] ?? 'pending', link })
+  }
+  return [...latest.values()]
+}

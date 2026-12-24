@@ -46,6 +46,31 @@ The skill files stay unchanged. When one of these skills is loaded, the agent ge
 
 Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` version with `--attach`.
 
+### Git panel
+
+Adds a **Git** section to dsh's session panel, so you see where every piece of work is and what it waits for. It works in every session and not only in the Factory preset.
+
+- It lists every open branch and worktree of the repository. The branch of this session comes first, then branches that are stuck, then the latest. Branches of `/implement-spec` tickets are below their integration branch, with the number of tickets merged so far.
+- Each branch has a stage:
+
+| Stage | Meaning |
+|---|---|
+| Working | No pull request yet, or commits that are not pushed. Shows the number of uncommitted files |
+| Draft | Its pull request is a draft |
+| CI running, CI failed | From the checks of the latest commit |
+| Conflict | It conflicts with the branch it goes into |
+| No checks | No CI has reported yet, or the repository has none |
+| Ready | CI passed |
+| Clean up | Merged, but the branch or its worktree is still there |
+
+- `research/` and `prototype/` branches are folded away, because they are kept on purpose.
+- Below are the last 3 commits of the default branch. Click a branch or commit to open its pull request on GitHub.
+- It only shows. It never changes the repository.
+- It updates while you look at it: Git every 10 seconds, pull requests and CI every 30 seconds, and both when the agent starts or finishes a turn.
+- Pull requests and CI need the [`gh`](https://cli.github.com/) CLI, signed in. Without it, the stages come from Git alone.
+- People you share dsh with do not see it.
+- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+
 ### Theme
 
 Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and name, and a new session page that greets you by name. It works in every session and not only in the Factory preset.
@@ -132,7 +157,7 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, the logo and the names while the Theme component is on. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`, and the greeting in `src/greeting.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
+dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, the logo and the names while the Theme component is on. It also draws the Git section, for which `src/git-panel.ts` serves the data and `src/open-work.ts` decides the stages. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`, and the greeting in `src/greeting.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
 
 `pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 

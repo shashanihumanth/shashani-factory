@@ -1,0 +1,8 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="7" y="7" width="22" height="22" rx="4" fill="url(#shashani-factory-git-panel-card)" />
+  <path d="M14 14.5V21.5M22 16.5C22 19.5 14 17.5 14 21.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+  <circle cx="14" cy="13" r="1.9" fill="#FFFFFF" /><circle cx="14" cy="23" r="1.9" fill="#FFFFFF" /><circle cx="22" cy="14.5" r="1.9" fill="#FFFFFF" />
+  <defs>
+    <linearGradient id="shashani-factory-git-panel-card" x1="18" y1="7" x2="18" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#E0957B" /><stop offset="1" stop-color="#B8623F" /></linearGradient>
+  </defs>
+</svg>

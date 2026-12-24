@@ -41,7 +41,7 @@ jobs:
       - run: pnpm pack --out shashani-factory.tgz
       - name: Install the oldest supported dsh
         run: npm install --global "@deepseek-ai/dsh@$(jq -r '.engines.dsh | ltrimstr("^")' package.json)"
-      - name: Check that dsh still has the markup that the theme replaces or styles
+      - name: Check that dsh still has the markup that the theme and the Git panel use
         run: |
           cd "$(npm root --global)/@deepseek-ai/dsh/node_modules/@deepseek-ai"
           grep -q '<title>DeepSeek Harness</title>' dsh-web-frontend/dist/index.html
@@ -65,6 +65,10 @@ jobs:
           grep -q '"data-turn-tail":' dsh-client-ui-chat/lib/client.js
           grep -q 'dsw-icon-' dsh-client-ui-primitives/lib/client.js
           grep -q '"project-add-outline":' dsh-client-ui-primitives/lib/client.js
+          grep -q 'conversation\.session\.panel\.section' dsh-client-ui-session-panel/lib/client.js
+          grep -q 'conversation\.session\.panel\.fold' dsh-client-ui-session-panel/lib/client.js
+          grep -q 'data-session-panel-row' dsh-client-ui-session-panel/lib/client.js
+          for icon in $(grep -o 'ui\.Icon[A-Za-z]*' "$GITHUB_WORKSPACE/client.js" | sort -u | cut -d. -f2); do grep -q "\b$icon\b" dsh-client-ui-primitives/lib/client.js; done
       - name: Install the package into the web profile and check that every component activates
         run: |
           dsh plugin --profile web add ./shashani-factory.tgz

@@ -4,14 +4,12 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-experimental-worktree'
-import type {} from '@deepseek-ai/dsh-sandbox'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
-import type {} from '@deepseek-ai/dsh-subprocess'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-working-directory'
-import { finishBranch, type CommandResult } from './finish-branch.ts'
+import { finishBranch } from './finish-branch.ts'
+import { runCommand } from './run-command.ts'
 
 export const name = 'shashani-factory-delivery'
 export const inject = ['approval', 'systemPrompt', 'tools', 'subprocess', 'sandbox', 'sandboxPolicy', 'workingDirectory']
@@ -32,9 +30,6 @@ const DIRECT_MERGE = /(?:^|[\n;&|(`]|\$\(|\b(?:ba|da|z)?sh\s+-\w*c\s+["']|\b(?:t
 
 const NEW_BRANCH = /\bgit\s+(?:checkout\s+-[bB]|switch\s+(?:-[cC]|--create))\b/
 const EDIT_TOOLS = new Set(['edit', 'write', 'apply_patch'])
-
-const MAX_OUTPUT_BYTES = 4 * 1024 * 1024
-const COMMAND_TIMEOUT_MS = 5 * 60_000
 
 export function apply(ctx: Context): void {
   // The worktree tools come with a dsh plugin that is off by default. Without them these rules cannot be followed.
@@ -65,7 +60,7 @@ export function apply(ctx: Context): void {
       if (!isBranching && !EDIT_TOOLS.has(exec.name)) return decision
       const cwd = await scope.workingDirectory.ensure(agent, signal)
       // Fails outside a repository and before the first commit. Both directories are the same only in the main checkout.
-      const { exitCode, stdout } = await runCommand(scope, agent, cwd, ['git', 'rev-parse', '--path-format=absolute', '--show-toplevel', '--git-dir', '--git-common-dir', '--verify', 'HEAD'], signal)
+      const { exitCode, stdout } = await runCommand(scope, agent.session, cwd, ['git', 'rev-parse', '--path-format=absolute', '--show-toplevel', '--git-dir', '--git-common-dir', '--verify', 'HEAD'], signal)
       const [top, gitDir, commonDir] = stdout.split('\n')
       if (exitCode !== 0 || gitDir !== commonDir) return decision
       if (typeof file === 'string' && path.relative(top!, path.resolve(cwd, file)).startsWith('..')) return decision
@@ -102,7 +97,7 @@ export function apply(ctx: Context): void {
           method,
           withoutCi,
           signal,
-          run: (cwd, argv) => runCommand(scope, agent, cwd, argv, signal),
+          run: (cwd, argv) => runCommand(scope, agent.session, cwd, argv, signal),
           leaveWorktree: async (primary) => {
             try {
               return (await scope.worktrees.exit(agent, signal)).repositoryRoot
@@ -122,25 +117,4 @@ export function apply(ctx: Context): void {
       presentCall: args => ({ card: 'generic', title: 'finish_branch', rawInput: args }),
     }))
   })
-}
-
-/** Runs a command without a shell, under the same file policy as the agent's own commands. */
-async function runCommand(ctx: Context, agent: Agent, cwd: string, argv: [string, ...string[]], signal: AbortSignal): Promise<CommandResult> {
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(COMMAND_TIMEOUT_MS)])
-  const policy = ctx.sandboxPolicy.resolve({ session: agent.session })
-  // Repository hooks are for the agent's own commits, not for merging and cleaning up.
-  const args = argv[0] === 'git' ? ['-c', 'core.hooksPath=/dev/null', ...argv.slice(1)] : argv.slice(1)
-  const program = [await ctx.subprocess.resolveExecutable(argv[0], undefined, deadline), ...args]
-  const confined = policy.mode === 'danger-full-access' ? program : (await ctx.sandbox.confine(program, { ...policy, mode: policy.mode }, deadline)).argv
-  const child = await ctx.subprocess.spawn({
-    argv: confined as [string, ...string[]],
-    cwd,
-    env: { GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', LC_ALL: 'C' },
-    signal: deadline,
-    graceMs: 3_000,
-    stdio: { stdin: 'ignore', stdout: { maxBytes: MAX_OUTPUT_BYTES }, stderr: { maxBytes: MAX_OUTPUT_BYTES } },
-  })
-  const { exitCode } = await child.done
-  signal.throwIfAborted()
-  return { stdout: child.collected.stdout!.readFrom(0).text, stderr: child.collected.stderr!.readFrom(0).text, exitCode: exitCode ?? 1 }
 }
