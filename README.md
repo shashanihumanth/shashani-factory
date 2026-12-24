@@ -30,6 +30,21 @@ This needs dsh's own **Change requests & worktrees** plugin, which is off by def
 - Uncommitted files are never deleted. The tool stops when the worktree, or another worktree inside it, still has work.
 - GitHub needs the [`gh`](https://cli.github.com/) CLI, signed in. Other hosts are not supported.
 
+#### What the pipeline adds to the skills
+
+The skill files stay unchanged. When one of these skills is loaded, the agent gets our additions with it:
+
+| Skill | Addition |
+|---|---|
+| `/setup-matt-pocock-skills`, `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/wayfinder` | Commits the documents it wrote, names the next command and stops |
+| `/setup-matt-pocock-skills`, `/to-spec`, `/to-tickets`, `/triage` | Labels for priority (`P1` to `P4`), type, area and progress |
+| `/implement`, `/implement-spec` | A comment on the ticket when work starts, and a detailed one when it is done |
+| `/implement-spec` | CI on the integration branch after every ticket, progress comments on the spec, and cleanup. You decide when it is merged |
+| `/implement`, `/implement-spec`, `pr` | Before and after screenshots in a table when something visible changes, at most 5 rows in a pull request |
+| `/wayfinder` | No pull requests or CI for the map, and its research and prototype branches are kept |
+
+Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` version with `--attach`.
+
 ### Web search
 
 The `web_search` tool uses your own [SearXNG](https://docs.searxng.org/) instance instead of the DeepSeek search API, for every model and subagent. It needs no API key. Web fetch still uses the direct fetch built into dsh.
@@ -83,7 +98,7 @@ pnpm build
 pnpm test
 ```
 
-Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
+Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. Rules that belong to one bundled skill go in `skills/extras`, and `src/skill-extras.ts` says which skill gets which file. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
 
 The files in `skills/mattpocock` are unchanged copies from one upstream commit. To update them, set `COMMIT` in `scripts/sync-mattpocock-skills.sh`, run the script and review the diff. It needs `curl` and `jq`.
 

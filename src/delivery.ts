@@ -61,7 +61,7 @@ export function apply(ctx: Context): void {
       const step = exec.toolStep ?? exec
       if ((reminded.get(agent.session) ?? step) !== step) return decision
       const { command, file_path: file } = exec.arguments as { command?: unknown, file_path?: unknown }
-      const isBranching = exec.name === 'bash' && typeof command === 'string' && NEW_BRANCH.test(command)
+      const isBranching = (exec.name === 'bash' || exec.name === 'pwsh') && typeof command === 'string' && NEW_BRANCH.test(command)
       if (!isBranching && !EDIT_TOOLS.has(exec.name)) return decision
       const cwd = await scope.workingDirectory.ensure(agent, signal)
       // Fails outside a repository and before the first commit. Both directories are the same only in the main checkout.
