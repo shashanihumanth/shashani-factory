@@ -48,6 +48,9 @@ jobs:
           grep -q 'productTitle=`DeepSeek Harness`' dsh-client-ui-layout/lib/client.js
           grep -q 'sidebar\.brand\.mark' dsh-client-ui-sidebar/lib/client.js
           grep -q 'sidebar\.brand\.name' dsh-client-ui-sidebar/lib/client.js
+          grep -q 'sidebar\.session\.action' dsh-client-ui-sidebar/lib/client.js
+          grep -q 'IconNewChatOutlineMedium' dsh-client-ui-sidebar/lib/client.js
+          grep -q '"data-sidebar-scrollport":' dsh-client-ui-sidebar/lib/client.js
           grep -q 'role:`treeitem`,"aria-selected":selected' dsh-client-ui-workspace/lib/client.js
           grep -q '"data-sidebar-workspace-header":' dsh-client-ui-workspace/lib/client.js
           grep -q 'tabIndex:searchExpanded?0:-1' dsh-client-ui-workspace/lib/client.js

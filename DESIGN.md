@@ -4,7 +4,7 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 
 ## Rules
 
-1. **Color only, apart from the logo and name, the buttons below a message and next to "Workspaces", and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
+1. **Color only, apart from the logo and name, the buttons below a message and next to "Workspaces", "New Session", and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
 2. **Coral is rare.** It marks the send button and work in progress. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
@@ -24,6 +24,10 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 The buttons below a message are 24px wide with no gap between them. Their icons are 14px, of which about 12px is drawn, with lines of 1.5px, in `muted`. The spacing, the drawn size and the lines are measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
 
 Search, view options and add, next to "Workspaces" in the sidebar, look the same. Only the magnifier is 12px, because it fills its box. The narrow sidebar and the open search field stay those of dsh.
+
+## New Session
+
+In the open sidebar, "New Session" is a plain row like "Plugins" below it: the same height, icon, text, hover and focus ring, and 2px between them. dsh draws a raised button there. The collapsed sidebar stays that of dsh.
 
 ## Session dots
 
