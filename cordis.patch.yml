@@ -1,6 +1,8 @@
 - insert:
     - id: shashani-factory
       name: shashani-factory
+    - id: shashani-factory-agent-preset
+      name: shashani-factory/agent-preset
     - id: shashani-factory-web-search
       name: shashani-factory/web-search
 
