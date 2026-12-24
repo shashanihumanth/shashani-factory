@@ -32,6 +32,7 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
         // Standard's own row still provides the user's and the project's skills.
         config: { providerName: 'shashani-factory', includeDefaultRoots: false, customSkillDirs: [SKILLS_DIR], watch: false },
       },
+      { id: 'factory-skill-extras', name: 'shashani-factory/skill-extras' },
       { id: 'factory-skill-reminder', name: 'shashani-factory/skill-reminder' },
     ],
   })

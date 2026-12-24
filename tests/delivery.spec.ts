@@ -55,13 +55,16 @@ test('blocks direct merges, not text that mentions them', () => {
   const isBlocked = (command: string, name = 'bash'): boolean => guard({ name, arguments: { command } }) !== undefined
   for (const command of [
     'gh pr merge 5 --squash',
+    'timeout 60 gh pr merge 5',
+    'bash -lc "gh pr merge 5"',
+    'if npm test; then gh pr merge 5; fi',
     'cd app && gh pr merge',
     'gh pr checks 5 --watch; GH_TOKEN=x gh pr merge 5',
     'echo "$(gh pr merge 5)"',
     'gh pr -R o/r merge 5',
     'gh api -X PUT repos/o/r/pulls/5/merge',
   ]) assert.ok(isBlocked(command), command)
-  for (const command of ['gh pr view 5', 'git commit -m "Block gh pr merge"', 'grep "gh pr merge" README.md', 'gh api repos/o/r/pulls/5/files', 'git merge main']) assert.ok(!isBlocked(command), command)
+  for (const command of ['gh pr view 5', 'git commit -m "Block gh pr merge"', 'grep -c "gh pr merge" README.md', 'gh api repos/o/r/pulls/5/files', 'git merge main']) assert.ok(!isBlocked(command), command)
   assert.ok(!isBlocked('gh pr merge', 'write'))
 })
 

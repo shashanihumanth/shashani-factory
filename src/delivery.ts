@@ -18,7 +18,7 @@ export const inject = ['approval', 'systemPrompt', 'tools', 'subprocess', 'sandb
 
 const RULE = `Delivering changes: every change to a repository's files goes through its own branch, even a one-line fix. The exceptions are when the user says otherwise, when the directory is not a Git repository, and when it has no commits yet. When a skill defines its own branches and merging, follow the skill.
 
-1. Start before the first edit: run \`git fetch\`, then call enter_worktree with a name that describes the task and \`from\` set to the default branch, such as \`origin/main\`, or \`main\` when there is no remote. Stay in the worktree you are in when it was made for this task. Uncommitted files in the user's checkout belong to the user: leave them alone, and ask if the task needs them.
+1. Start before the first edit: run \`git fetch\`, then call enter_worktree with a name that describes the task and \`from\` set to the default branch, such as \`origin/main\`, or \`main\` when there is no remote. Stay in the worktree you are in when it was made for this task. Uncommitted files in the user's checkout belong to the user: leave them alone, and ask if the task needs them. When \`git worktree list\` shows an older worktree of yours whose pull request the user has merged, enter it and call finish_branch first, which then only cleans up.
 2. Prepare the worktree: it has only committed files. Install dependencies the way the project documents. Copy an ignored environment file from the user's checkout only when the app or its tests need it, and never print or commit it.
 3. Commit the work. When the repository has a remote, push the branch and open a pull request. If the repository has no CI but has something to check, first add a small CI workflow for its stack (lint, types, tests, build) in its own pull request.
 4. After the code review, call finish_branch. It waits for CI, merges, and removes the worktree and the branch. Keep its default method, squash, unless the branch combines several tickets. You do not need permission to merge. Ask first only when the change is hard to undo, such as deleting data or a breaking release.
@@ -28,7 +28,7 @@ When CI fails, find the cause, fix it, push, and call finish_branch again. Rerun
 const SUBAGENT_RULE = 'Delivering changes: work on the branch and in the directory your task gives you, and commit there. Only create a worktree, push, open a pull request or merge when your task tells you to. finish_branch belongs to the lead agent. Never skip, delete or weaken a check or a test to make it pass.'
 
 // Only at the start of a command, so a commit message or a search that mentions it is not blocked.
-const DIRECT_MERGE = /(?:^|[\n;&|(`]|\$\()\s*(?:\w+=\S*\s+)*gh\s+(?:pr\s+(?:-\S+\s+\S+\s+)*merge\b|api\b[^\n;&|]*\/pulls\/\d+\/merge\b)/
+const DIRECT_MERGE = /(?:^|[\n;&|(`]|\$\(|\b(?:ba|da|z)?sh\s+-\w*c\s+["']|\b(?:then|do|else|command|exec|time|timeout(?:\s+-\S+)*\s+\d\S*)\s)\s*(?:\w+=\S*\s+)*gh\s+(?:pr\s+(?:-\S+\s+\S+\s+)*merge\b|api\b[^\n;&|]*\/pulls\/\d+\/merge\b)/
 
 const NEW_BRANCH = /\bgit\s+(?:checkout\s+-[bB]|switch\s+(?:-[cC]|--create))\b/
 const EDIT_TOOLS = new Set(['edit', 'write', 'apply_patch'])
@@ -61,7 +61,7 @@ export function apply(ctx: Context): void {
       const step = exec.toolStep ?? exec
       if ((reminded.get(agent.session) ?? step) !== step) return decision
       const { command, file_path: file } = exec.arguments as { command?: unknown, file_path?: unknown }
-      const isBranching = exec.name === 'bash' && typeof command === 'string' && NEW_BRANCH.test(command)
+      const isBranching = (exec.name === 'bash' || exec.name === 'pwsh') && typeof command === 'string' && NEW_BRANCH.test(command)
       if (!isBranching && !EDIT_TOOLS.has(exec.name)) return decision
       const cwd = await scope.workingDirectory.ensure(agent, signal)
       // Fails outside a repository and before the first commit. Both directories are the same only in the main checkout.
@@ -89,7 +89,7 @@ export function apply(ctx: Context): void {
       description: 'Merge the branch of the current worktree and clean up after it. With a GitHub remote it waits up to 30 minutes for the CI of the pull request, merges only if every check passed on the current commit, and updates the default branch. Without a remote it merges locally. Then it removes the worktree and the branch, and the session returns to the main checkout. If the pull request is already merged, it only cleans up. When something is not ready, it changes nothing and says what to do.',
       parameters: {
         method: { type: 'string', enum: ['squash', 'merge'], description: 'squash (default) makes one commit. Use merge only for a branch that combines several tickets.' },
-        without_ci: { type: 'boolean', description: 'Set to true only after finish_branch reported that no CI ran and the user agreed to merge anyway. It never overrides a failed check.' },
+        without_ci: { type: 'boolean', description: 'Set to true only after finish_branch reported that no CI ran and the user agreed to merge anyway. It never overrides a failed check, and a repository without a remote does not need it.' },
       },
       output: {
         schema: { type: 'object', additionalProperties: false, properties: { message: { type: 'string', required: true } } },

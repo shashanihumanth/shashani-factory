@@ -1,0 +1,2 @@
+- The map, its tickets, and `research/` and `prototype/` branches get no pull request and no CI. Only when the map's Notes allow real changes do those follow your rules for delivering changes.
+- Give each research subagent its own worktree on its `research/<name>` branch. When the findings are committed, and pushed if there is a remote, remove the worktree with `git worktree remove`, without force. Keep the branch: its ticket links to it.
