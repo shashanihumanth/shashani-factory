@@ -11,6 +11,10 @@ Adds **Factory** to the agent presets. It has everything in Standard mode plus t
 - Pick it when you start a session, or make it the default in **Settings → Agent presets**.
 - It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
 - The agent is called Veda: a senior software engineer with opinions and a dry sense of humor. This shows only in chat. Files, commits, pull requests and subagents get no persona, and a skill, a project instruction file or you can ask for another tone.
+- It includes 27 engineering and productivity [skills by Matt Pocock](https://github.com/mattpocock/skills). The agent loads 11 of them by itself when they fit the task. You start the other 16 by typing their name, such as `/grill-me`. Type `/ask-matt` to find the right one.
+- Each new message comes with a short reminder to load the matching skills. Subagents get it too. It is a reminder, so the agent can still miss one.
+- Run `/setup-matt-pocock-skills` once in each repository. It records the issue tracker and the docs layout that several skills use.
+- A project skill with the same name replaces the one in the preset.
 - If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
 
 ### Web search
@@ -67,6 +71,8 @@ pnpm test
 
 Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
 
+The files in `skills/mattpocock` are unchanged copies from one upstream commit. To update them, set `COMMIT` in `scripts/sync-mattpocock-skills.sh`, run the script and review the diff. It needs `curl` and `jq`.
+
 Anything else, such as a shared service or a UI panel, is its own component. To add one named `example`:
 
 1. Write the plugin in `src/example.ts`.
@@ -74,10 +80,10 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-`pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset works.
+`pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 
 The plugin never edits dsh's own files. It changes dsh only through its rows in `cordis.patch.yml`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The skills in `skills/mattpocock` are by Matt Pocock, also under the [MIT license](skills/mattpocock/LICENSE).

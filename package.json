@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
@@ -33,6 +33,10 @@
       "types": "./lib/persona.d.ts",
       "default": "./lib/persona.js"
     },
+    "./skill-reminder": {
+      "types": "./lib/skill-reminder.d.ts",
+      "default": "./lib/skill-reminder.js"
+    },
     "./web-search": {
       "types": "./lib/web-search.d.ts",
       "default": "./lib/web-search.js"
@@ -48,6 +52,7 @@
     "locale",
     "docs",
     "icons",
+    "skills",
     "cordis.patch.yml"
   ],
   "scripts": {
@@ -70,12 +75,16 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.5 <0.4.0",
     "@deepseek-ai/dsh-web": ">=0.3.0-rc.5 <0.4.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
     "@deepseek-ai/cordis-plugin-loader": "~1.2.1",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
     "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-skill-filesystem": "0.3.0-rc.5",
     "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.5",
     "@deepseek-ai/dsh-web": "0.3.0-rc.5",
     "@types/node": "^26.6.12",
