@@ -22,6 +22,7 @@ Adds **Factory** to the agent presets. It has everything in Standard mode plus t
 
 This needs dsh's own **Change requests & worktrees** plugin, which is off by default: switch it on in **Plugins**. Without it, the agent gets none of these rules.
 
+- The first time the agent tries to change your main checkout, it is stopped once and sent to a worktree. If you asked for work without a branch, it goes on.
 - The `finish_branch` tool does the merge. It waits up to 30 minutes for CI and merges only the exact commit whose checks passed. Pull requests from the agent are squashed.
 - The agent cannot run `gh pr merge` itself. You can still merge on GitHub, and then ask the agent to clean up.
 - A failed check always stops the merge. If no CI ran, for example because the account is out of GitHub Actions minutes, dsh asks you first. A session with full access never asks, so there you merge on GitHub yourself and the agent cleans up.

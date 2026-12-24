@@ -1,4 +1,6 @@
 /** Takes every change from its own worktree to a merged branch. Mounted by the Factory preset, not by the bundle patch. */
+import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-experimental-worktree'
@@ -9,7 +11,6 @@ import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-working-directory'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { finishBranch, type CommandResult } from './finish-branch.ts'
 
 export const name = 'shashani-factory-delivery'
@@ -29,6 +30,9 @@ const SUBAGENT_RULE = 'Delivering changes: work on the branch and in the directo
 // Only at the start of a command, so a commit message or a search that mentions it is not blocked.
 const DIRECT_MERGE = /(?:^|[\n;&|(`]|\$\()\s*(?:\w+=\S*\s+)*gh\s+(?:pr\s+(?:-\S+\s+\S+\s+)*merge\b|api\b[^\n;&|]*\/pulls\/\d+\/merge\b)/
 
+const NEW_BRANCH = /\bgit\s+(?:checkout\s+-[bB]|switch\s+(?:-[cC]|--create))\b/
+const EDIT_TOOLS = new Set(['edit', 'write', 'apply_patch'])
+
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 const COMMAND_TIMEOUT_MS = 5 * 60_000
 
@@ -45,6 +49,25 @@ export function apply(ctx: Context): void {
       const script = (args as { command?: unknown } | undefined)?.command
       if ((tool !== 'bash' && tool !== 'pwsh') || typeof script !== 'string' || !DIRECT_MERGE.test(script)) return undefined
       return 'Call finish_branch instead. It merges only after CI passed on the exact commit, and then removes the worktree and the branch.'
+    })
+
+    // Some models skip step 1 now and then, so the first change in the user's checkout is stopped once.
+    const reminded = new WeakSet<Agent['session']>()
+    scope.on('tools/pre-execute', async (exec, next) => {
+      const decision = await next()
+      const { agent, signal } = exec
+      if (decision.kind !== 'allow' || agent === undefined || agent.session.header.origin === 'subagent' || reminded.has(agent.session)) return decision
+      const { command, file_path: file } = exec.arguments as { command?: unknown, file_path?: unknown }
+      const isBranching = exec.name === 'bash' && typeof command === 'string' && NEW_BRANCH.test(command)
+      if (!isBranching && !EDIT_TOOLS.has(exec.name)) return decision
+      const cwd = await scope.workingDirectory.ensure(agent, signal)
+      // Fails outside a repository and before the first commit. Both directories are the same only in the main checkout.
+      const { exitCode, stdout } = await runCommand(scope, agent, cwd, ['git', 'rev-parse', '--path-format=absolute', '--show-toplevel', '--git-dir', '--git-common-dir', '--verify', 'HEAD'], signal)
+      const [top, gitDir, commonDir] = stdout.split('\n')
+      if (exitCode !== 0 || gitDir !== commonDir) return decision
+      if (typeof file === 'string' && path.relative(top!, path.resolve(cwd, file)).startsWith('..')) return decision
+      reminded.add(agent.session)
+      return { kind: 'deny', reason: 'Nothing was changed: this is the user\'s main checkout. Call enter_worktree first, then make the change there. Only if the user asked to work here directly, repeat the call and it will run.' }
     })
 
     // dsh asks the user, so the agent cannot decide alone that CI is not needed.
@@ -89,6 +112,8 @@ export function apply(ctx: Context): void {
           sleep: ms => sleep(ms, undefined, { signal }),
           now: Date.now,
         })
+        // The session is back in the main checkout, so the next task needs its own worktree.
+        reminded.delete(agent.session)
         return { message }
       },
       presentCall: args => ({ card: 'generic', title: 'finish_branch', rawInput: args }),
