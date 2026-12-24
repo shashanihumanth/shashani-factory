@@ -1,4 +1,4 @@
-/** Recolors dsh's Light and Dark and puts our logo and name on it. DESIGN.md explains every color; the tests keep the two equal. */
+/** Recolors dsh's Light and Dark, restyles its message buttons and session dots, and puts our logo and name on it. DESIGN.md explains every color; the tests keep the two equal. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
@@ -103,6 +103,38 @@ const SCOPED_STYLE = [
   `[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:${pair('selected')}}`,
 ].join('')
 
+/** Copy, like, read aloud and branch below a message, but not the usage button, which has a text label. */
+const ACTION = 'div[data-clock][data-clock] button:not([aria-expanded])'
+const scaled = (px: number): string => `calc(${px}px + var(--dsh-content-font-delta,0px))`
+
+/**
+ * The buttons below a message, as close together and with lines as thick as in the Claude app. The doubled attribute
+ * outranks dsh's own rules, which load later. The margin keeps the first icon in line with the text above it. dsh
+ * draws icons from shared symbols that only an inherited variable can reach; other icons keep its 1px.
+ */
+export const MESSAGE_ACTIONS_STYLE = [
+  'div[data-clock][data-clock]{gap:0}',
+  `${ACTION}{width:${scaled(24)};height:${scaled(24)};padding:0}`,
+  `div[data-clock][data-clock] button[type] svg{width:${scaled(14)};height:${scaled(14)};--shashani-icon-stroke:1.5}`,
+  'symbol[id^=dsw-icon-][id$=-regular]{stroke-width:var(--shashani-icon-stroke,1)}',
+  '[data-turn-tail]>div[data-clock][data-clock]{margin-left:-5px}',
+].join('')
+
+/** Session rows and search results in the sidebar. Rows of other trees, such as subagents, have no `aria-selected`. */
+const SESSION = '[role=treeitem][aria-selected]'
+
+/**
+ * The status dot of a session. dsh decides the state and when it clears; this replaces its spinner with a dot that
+ * fades, drawn in steps because smooth motion costs about twice the CPU, and makes "finished" blue.
+ */
+export const SESSION_DOT_STYLE = [
+  `${SESSION} [data-state=done]{--dsw-alias-state-success-primary:${pair('link')}}`,
+  `${SESSION} [data-state=ongoing]>*{display:none}`,
+  `${SESSION} [data-state=ongoing]::after{content:"";position:absolute;inset:calc(50% - 3px);border-radius:50%;corner-shape:round;background:currentColor;forced-color-adjust:none}`,
+  `@media (prefers-reduced-motion:no-preference){${SESSION} [data-state=ongoing]::after{animation:shashani-session 2s steps(6) infinite}}`,
+  '@keyframes shashani-session{0%,100%{opacity:1}50%{opacity:.25}}',
+].join('')
+
 export function apply(ctx: Context): void {
   // dsh loads a browser half only for a whole package, so client.js belongs to the bundle and acts on this global.
   ctx.on('webserver/index-inject', (table) => {
@@ -112,6 +144,8 @@ export function apply(ctx: Context): void {
       // Until its scripts run, dsh paints its own background. `html` outranks the white of its first stylesheet.
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
       { kind: 'style', text: SCOPED_STYLE },
+      { kind: 'style', text: MESSAGE_ACTIONS_STYLE },
+      { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
     )

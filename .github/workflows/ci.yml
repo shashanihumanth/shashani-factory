@@ -41,13 +41,18 @@ jobs:
       - run: pnpm pack --out shashani-factory.tgz
       - name: Install the oldest supported dsh
         run: npm install --global "@deepseek-ai/dsh@$(jq -r '.engines.dsh | ltrimstr("^")' package.json)"
-      - name: Check that dsh still has the title and logo slots that the theme replaces
+      - name: Check that dsh still has the markup that the theme replaces or styles
         run: |
           cd "$(npm root --global)/@deepseek-ai/dsh/node_modules/@deepseek-ai"
           grep -q '<title>DeepSeek Harness</title>' dsh-web-frontend/dist/index.html
           grep -q 'productTitle=`DeepSeek Harness`' dsh-client-ui-layout/lib/client.js
           grep -q 'sidebar\.brand\.mark' dsh-client-ui-sidebar/lib/client.js
           grep -q 'sidebar\.brand\.name' dsh-client-ui-sidebar/lib/client.js
+          grep -q 'role:`treeitem`,"aria-selected":selected' dsh-client-ui-workspace/lib/client.js
+          grep -q '"data-state":`ongoing`' dsh-client-ui-primitives/lib/client.js
+          grep -q '"data-clock":clock' dsh-client-ui-chat/lib/client.js
+          grep -q '"data-turn-tail":' dsh-client-ui-chat/lib/client.js
+          grep -q 'dsw-icon-' dsh-client-ui-primitives/lib/client.js
       - name: Install the package into the web profile and check that every component activates
         run: |
           dsh plugin --profile web add ./shashani-factory.tgz

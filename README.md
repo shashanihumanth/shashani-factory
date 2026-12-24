@@ -56,7 +56,9 @@ Gives dsh the colors of the Claude desktop app, and the Shashani Factory logo an
 
 - Light, Dark and System in **Settings → General** keep working.
 - The logo and name replace those of dsh in the sidebar and the browser tab. The logo floats and blinks, and stays still if your system asks for reduced motion. The home screen and the installed app keep the logo of dsh.
-- Everything else it changes is color. Fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
+- The buttons below a message sit closer together and have thicker lines, as in the Claude desktop app.
+- Sessions in the sidebar show a dot: fading gray while running, amber when one needs you, blue when finished and red when failed. Blue and red go away when you open the session.
+- Everything else it changes is color. Other fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
 - It needs the **Shashani Factory** component of the bundle, so keep that one on too.
 - To get the colors, logo and name of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
 - [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.

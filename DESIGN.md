@@ -4,7 +4,7 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 
 ## Rules
 
-1. **Color only, apart from the logo and name.** Fonts, sizes, spacing, corners and shadows stay those of dsh.
+1. **Color only, apart from the logo and name, the buttons below a message and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
 2. **Coral is rare.** It marks the send button and work in progress. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
@@ -18,6 +18,23 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 - **Logo:** the robot, 24px wide in the open and the collapsed sidebar, without a shadow. The browser tab shows it still.
 - **Name:** "Shashani" in Bricolage Grotesque Bold at 18px, "Factory" in Geist Mono at 15px and 70% strength. Both are shapes in the text color, 147px wide. The narrowest sidebar has room for 175px.
 - **Motion:** a float of 1.5px every 3.2 seconds and a blink every 4.2 seconds, drawn in steps because smooth motion costs about twice the CPU. None with reduced motion.
+
+## Message buttons
+
+The buttons below a message are 24px wide with no gap between them. Their icons are 14px with lines of 1.5px, in `muted`. All of this is measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
+
+## Session dots
+
+A dot of 6px in front of a session in the sidebar, and in its search results. dsh decides the state; `src/theme.ts` only draws it.
+
+| State | Color | Goes away when |
+|---|---|---|
+| Running | `muted`, fades to 25% and back every 2 seconds | the work stops |
+| Needs an approval, an answer or a plan review | `warning` | you respond |
+| Finished, not seen yet | `link` | you open the session |
+| Failed, not seen yet | `red` | you open the session |
+
+The fade is drawn in steps, like the logo, and is off with reduced motion. Everywhere else dsh keeps its spinner and its green dot.
 
 ## Colors
 
@@ -197,6 +214,7 @@ dsh uses some tokens for two jobs. `src/theme.ts` changes these inside one eleme
 | The knob of a switch that is on | `dsw-alias-label-primary-foreground` | `thumb` |
 | The word "Recommended" in a question | `dsw-alias-button-info-fill` | `link` |
 | The selected sidebar row | `dsw-alias-interactive-bg-hover` | `selected` |
+| The dot of a finished session in the sidebar | `dsw-alias-state-success-primary` | `link` |
 
 ### Left alone
 

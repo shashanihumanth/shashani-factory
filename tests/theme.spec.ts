@@ -110,7 +110,7 @@ test('the page gets the colors, logo and name while the component is on, and non
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, {} as never)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'script'])
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'script'])
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
@@ -146,6 +146,14 @@ test('the browser tab gets our icon, and our name at the end of every title', ()
   document.title = 'Fix DeepSeek Harness login — DeepSeek Harness'
   changed()
   assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
+})
+
+test('the finished dot is blue, and the running dot fades only without reduced motion', () => {
+  assert.match(theme.SESSION_DOT_STYLE, /\[data-state=done\]\{--dsw-alias-state-success-primary:light-dark\(#1d5fa8,#6aaaf1\)\}/)
+  const [before, motion] = theme.SESSION_DOT_STYLE.split('@media (prefers-reduced-motion:no-preference)')
+  assert.doesNotMatch(before!, /animation/)
+  const [, keyframes] = /animation:([\w-]+)/.exec(motion!)!
+  assert.ok(motion!.includes(`@keyframes ${keyframes}{`))
 })
 
 test('every animation rule matches a part of the logo and has its keyframes', () => {
