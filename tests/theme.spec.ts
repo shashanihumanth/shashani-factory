@@ -148,7 +148,7 @@ test('the browser tab gets our icon, and our name at the end of every title', ()
   assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
 })
 
-test('every style closes its blocks, and every variable it sets is read', async () => {
+test('every style closes its blocks, nests no :has(), and reads every variable it sets', async () => {
   const ctx = new Context()
   await ctx.plugin(theme)
   const table: any[] = []
@@ -156,6 +156,8 @@ test('every style closes its blocks, and every variable it sets is read', async 
   const styles: string[] = table.filter(row => row.kind === 'style').map(row => row.text)
   // An open block would swallow the rules after it, and the browser reports nothing.
   for (const css of styles) assert.equal(css.split('{').length, css.split('}').length, css)
+  // The browser drops the whole rule, without an error.
+  for (const css of styles) assert.doesNotMatch(css, /:has\((?:[^()]|\([^()]*\))*:has\(/)
   const found = (pattern: RegExp): string[] => [...new Set([...styles.join('').matchAll(pattern)].map(match => match[1]!))].sort()
   const set = found(/[{;](--shashani-[\w-]+):/g)
   assert.ok(set.length > 0)
