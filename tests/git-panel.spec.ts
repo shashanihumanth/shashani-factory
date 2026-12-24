@@ -45,12 +45,16 @@ test('only the owner gets the section and its data, and nobody after it is switc
   // dsh refuses a request without a sign-in, because the route does not say otherwise.
   assert.equal(route.auth, undefined)
 
-  const status = async (id: string, peer?: unknown): Promise<number> => (await route.resource(new Request(`http://dsh${route.path}?session=${id}`), peer)).status
+  const status = async (id: string, peer?: unknown): Promise<number> => (await route.resource(new Request(`http://dsh${route.path}?session=${id}&view=work`), peer)).status
   assert.equal(await status('known', GUEST), 403)
   assert.equal(await status('known'), 403)
   assert.equal(await status('unknown', OWNER), 404)
-  const response = await route.resource(new Request(`http://dsh${route.path}?session=known`), OWNER)
+  const response = await route.resource(new Request(`http://dsh${route.path}?session=known&view=work`), OWNER)
   assert.deepEqual([response.headers.get('cache-control'), await response.json()], ['no-store', { state: 'none' }])
+
+  // Nothing but a full hash reaches Git, so no value can be read as an option.
+  const ask = async (query: string): Promise<number> => (await route.resource(new Request(`http://dsh${route.path}?session=known&${query}`), OWNER)).status
+  for (const query of ['', 'view=other', 'view=commit', 'view=commit&commit=--all', 'view=commit&commit=main', `view=diff&commit=${'a'.repeat(40)}`, 'view=checks&number=-1', 'view=checks&number=1.5']) assert.equal(await ask(query), 404, query)
 
   await fiber.dispose()
   assert.equal(route, undefined)
