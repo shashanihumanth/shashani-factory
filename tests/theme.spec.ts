@@ -148,6 +148,20 @@ test('the browser tab gets our icon, and our name at the end of every title', ()
   assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
 })
 
+test('every style closes its blocks, and every variable it sets is read', async () => {
+  const ctx = new Context()
+  await ctx.plugin(theme)
+  const table: any[] = []
+  ctx.emit('webserver/index-inject', table, {} as never)
+  const styles: string[] = table.filter(row => row.kind === 'style').map(row => row.text)
+  // An open block would swallow the rules after it, and the browser reports nothing.
+  for (const css of styles) assert.equal(css.split('{').length, css.split('}').length, css)
+  const found = (pattern: RegExp): string[] => [...new Set([...styles.join('').matchAll(pattern)].map(match => match[1]!))].sort()
+  const set = found(/[{;](--shashani-[\w-]+):/g)
+  assert.ok(set.length > 0)
+  assert.deepEqual(set, found(/var\((--shashani-[\w-]+)/g))
+})
+
 test('the finished dot is blue, and the running dot fades only without reduced motion', () => {
   assert.match(theme.SESSION_DOT_STYLE, /\[data-state=done\]\{--dsw-alias-state-success-primary:light-dark\(#1d5fa8,#6aaaf1\)\}/)
   const [before, motion] = theme.SESSION_DOT_STYLE.split('@media (prefers-reduced-motion:no-preference)')

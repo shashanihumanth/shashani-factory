@@ -21,9 +21,9 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 
 ## Message buttons
 
-The buttons below a message are 24px wide with no gap between them. Their icons are 14px with lines of 1.5px, in `muted`. All of this is measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
+The buttons below a message are 24px wide with no gap between them. Their icons are 14px, of which about 12px is drawn, with lines of 1.5px, in `muted`. The spacing, the drawn size and the lines are measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
 
-Search, view options and add, next to "Workspaces" in the sidebar, look the same. The narrow sidebar and the open search field stay those of dsh.
+Search, view options and add, next to "Workspaces" in the sidebar, look the same. Only the magnifier is 12px, because it fills its box. The narrow sidebar and the open search field stay those of dsh.
 
 ## Session dots
 
@@ -33,7 +33,7 @@ A dot of 6px in front of a session in the sidebar, and in its search results. ds
 |---|---|---|
 | Running | `muted`, fades to 25% and back every 2 seconds | the work stops |
 | Needs an approval, an answer or a plan review | `warning` | you respond |
-| Finished, not seen yet | `link` | you open the session |
+| Finished and not seen yet, or marked as unread | `link` | you open the session |
 | Failed, not seen yet | `red` | you open the session |
 
 The fade is drawn in steps, like the logo, and is off with reduced motion. Everywhere else dsh keeps its spinner and its green dot.

@@ -50,6 +50,8 @@ jobs:
           grep -q 'sidebar\.brand\.name' dsh-client-ui-sidebar/lib/client.js
           grep -q 'role:`treeitem`,"aria-selected":selected' dsh-client-ui-workspace/lib/client.js
           grep -q '"data-sidebar-workspace-header":' dsh-client-ui-workspace/lib/client.js
+          grep -q 'tabIndex:searchExpanded?0:-1' dsh-client-ui-workspace/lib/client.js
+          grep -q '"aria-expanded":searchExpanded' dsh-client-ui-workspace/lib/client.js
           grep -q '"data-state":`ongoing`' dsh-client-ui-primitives/lib/client.js
           grep -q '"data-clock":clock' dsh-client-ui-chat/lib/client.js
           grep -q '"data-turn-tail":' dsh-client-ui-chat/lib/client.js
