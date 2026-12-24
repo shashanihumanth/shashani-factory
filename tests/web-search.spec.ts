@@ -7,19 +7,11 @@ import { Context } from '@deepseek-ai/cordis'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import * as webSearch from '../src/web-search.ts'
 
-const engines = [
-  { name: 'alpha', enabled: true, categories: ['general'] },
-  { name: 'beta', enabled: true, categories: ['general'] },
-  { name: 'gamma', enabled: false, categories: ['general'] },
-  { name: 'delta', enabled: true, categories: ['images'] },
-]
-
 /** Starts a fake SearXNG under a path prefix and a dsh web service that uses it. */
 async function setup(t: TestContext, { status = 200, body = {} as unknown, headers = {} } = {}) {
   const requests: string[] = []
   const server = createServer((request, response) => {
     requests.push(request.url ?? '')
-    if (request.url === '/searx/config') return void response.end(JSON.stringify({ engines }))
     response.writeHead(status, headers).end(typeof body === 'string' ? body : JSON.stringify(body))
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -93,25 +85,21 @@ test('the patch selects the provider that the component registers', async (t) =>
   assert.equal(/^ +searchProvider: (.+)$/m.exec(patch)?.[1], ctx.web.listProviders().search[0]?.id)
 })
 
-test('tells no results apart from some or every engine failing', async (t) => {
+test('tells no results apart from failing engines', async (t) => {
   const none = await setup(t, { body: { results: [], unresponsive_engines: [] } })
   assert.deepEqual(await none.ctx.web.search({ query: 'x' }), { sources: [], truncated: false })
 
-  const partial = await setup(t, { body: { results: [], unresponsive_engines: [['alpha', 'timeout']] } })
-  const { content, sources } = await partial.ctx.web.search({ query: 'x' })
-  assert.match(content ?? '', /alpha \(timeout\)/)
+  const failing = await setup(t, { body: { results: [], unresponsive_engines: [['alpha', 'timeout'], ['beta', 'CAPTCHA']] } })
+  const { content, sources } = await failing.ctx.web.search({ query: 'x' })
+  assert.match(content ?? '', /alpha \(timeout\), beta \(CAPTCHA\)/)
   assert.deepEqual(sources, [])
-
-  const total = await setup(t, { body: { results: [], unresponsive_engines: [['alpha', 'timeout'], ['beta', 'CAPTCHA']] } })
-  await assert.rejects(total.ctx.web.search({ query: 'x' }), {
-    code: 'WEB_PROVIDER_ERROR', message: /alpha \(timeout\), beta \(CAPTCHA\)/,
-  })
+  assert.equal(failing.requests.length, 1)
 })
 
 test('reports bad answers and never follows a redirect', async (t) => {
   const cases = [
     { status: 403, message: /search\.formats/ },
-    { status: 302, headers: { location: '/searx/config' }, message: /HTTP 302/ },
+    { status: 302, headers: { location: '/elsewhere' }, message: /HTTP 302/ },
     { body: '<html>', message: /invalid response/ },
     { body: { error: 'x' }, message: /invalid response/ },
   ]

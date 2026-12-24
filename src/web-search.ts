@@ -27,10 +27,6 @@ interface SearchResponse {
   unresponsive_engines?: [string, string][]
 }
 
-interface InstanceConfig {
-  engines: { name: string, enabled: boolean, categories: string[] }[]
-}
-
 export function apply(ctx: Context, { baseURL }: Config): void {
   const base = new URL(baseURL.endsWith('/') ? baseURL : `${baseURL}/`)
   if (base.protocol !== 'http:' && base.protocol !== 'https:') {
@@ -48,17 +44,11 @@ export function apply(ctx: Context, { baseURL }: Config): void {
     available: () => true,
     async search({ query }, signal) {
       const params = new URLSearchParams({ q: query.replace(COMMAND_PREFIX, ''), categories: 'general', format: 'json' })
-      const { results, unresponsive_engines: failures = [] } = await getJson<SearchResponse>(base, `search?${params}`, 'results', signal)
+      const { results, unresponsive_engines: failures = [] } = await fetchResults(base, params, signal)
       if (results.length === 0 && failures.length > 0) {
         const reasons = failures.map(([engine, reason]) => `${engine} (${reason})`).join(', ')
-        const { engines } = await getJson<InstanceConfig>(base, 'config', 'engines', signal)
-        const failed = new Set(failures.map(([engine]) => engine))
-        const searched = engines.filter(engine => engine.enabled && engine.categories.includes('general'))
-        if (searched.every(engine => failed.has(engine.name))) {
-          throw new WebError(`Every SearXNG search engine failed: ${reasons}. Try again later.`, 'WEB_PROVIDER_ERROR')
-        }
         // Not an error: dsh would drop the results of the other queries in the same call.
-        return { content: `No results, but some search engines failed: ${reasons}. Matching pages may exist.`, sources: [], truncated: false }
+        return { content: `No results, but these search engines failed: ${reasons}. Matching pages may exist.`, sources: [], truncated: false }
       }
       // SearXNG groups results by kind, so without sorting the dsh result limit can cut the best ones.
       const ranked = results.toSorted((a, b) => (b.score ?? 0) - (a.score ?? 0))
@@ -79,11 +69,10 @@ function toSource({ url, title, content, publishedDate }: SearchResponse['result
   }]
 }
 
-/** Reads one SearXNG endpoint whose body must hold an array under `listKey`. */
-async function getJson<T>(base: URL, path: string, listKey: keyof T, signal?: AbortSignal): Promise<T> {
+async function fetchResults(base: URL, params: URLSearchParams, signal?: AbortSignal): Promise<SearchResponse> {
   try {
     // A redirect could send the query to another site, so it is never followed.
-    const response = await fetch(new URL(path, base), { redirect: 'manual', ...signal ? { signal } : {} })
+    const response = await fetch(new URL(`search?${params}`, base), { redirect: 'manual', ...signal ? { signal } : {} })
     if (!response.ok) {
       await response.body?.cancel()
       const hint = response.status === 403 ? ' Enable "json" under search.formats in its settings.yml.' : ''
@@ -92,8 +81,8 @@ async function getJson<T>(base: URL, path: string, listKey: keyof T, signal?: Ab
     const body = await response.json().catch((error: unknown) => {
       if (error instanceof SyntaxError) return undefined
       throw error
-    }) as T | null | undefined
-    if (!Array.isArray(body?.[listKey])) {
+    }) as SearchResponse | null | undefined
+    if (!Array.isArray(body?.results)) {
       throw new WebError(`SearXNG at ${base.href} returned an invalid response`, 'WEB_PROVIDER_ERROR')
     }
     return body
