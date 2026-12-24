@@ -89,7 +89,7 @@ export function apply(ctx: Context): void {
       description: 'Merge the branch of the current worktree and clean up after it. With a GitHub remote it waits up to 30 minutes for the CI of the pull request, merges only if every check passed on the current commit, and updates the default branch. Without a remote it merges locally. Then it removes the worktree and the branch, and the session returns to the main checkout. If the pull request is already merged, it only cleans up. When something is not ready, it changes nothing and says what to do.',
       parameters: {
         method: { type: 'string', enum: ['squash', 'merge'], description: 'squash (default) makes one commit. Use merge only for a branch that combines several tickets.' },
-        without_ci: { type: 'boolean', description: 'Set to true only after finish_branch reported that no CI ran and the user agreed to merge anyway. It never overrides a failed check.' },
+        without_ci: { type: 'boolean', description: 'Set to true only after finish_branch reported that no CI ran and the user agreed to merge anyway. It never overrides a failed check, and a repository without a remote does not need it.' },
       },
       output: {
         schema: { type: 'object', additionalProperties: false, properties: { message: { type: 'string', required: true } } },
