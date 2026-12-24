@@ -100,8 +100,8 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   const openLink = url => window.open(url, '_blank', 'noopener,noreferrer')
   const gitUrl = (sessionId, view, query = {}) => `${gitPath}?${new URLSearchParams({ session: sessionId, view, ...query })}`
 
-  /** The Git icon for the Start page of the sidebar, with the canvas, margins and bold lines of dsh's own pictures there. */
-  const GitArtwork = ({ size = 36, className }) => h('svg', { width: size, height: size, className, viewBox: '0 0 36 36', fill: 'none', stroke: '#D97757', strokeWidth: 2.5 },
+  /** The Git icon, with the canvas, margins and bold lines of dsh's own pictures on the Start page of the sidebar. */
+  const GitArtwork = ({ size = 36, className, viewBox = '0 0 36 36' }) => h('svg', { width: size, height: size, className, viewBox, fill: 'none', stroke: '#D97757', strokeWidth: 2.5, 'aria-hidden': true },
     h('path', { d: 'M7.5 18H15L21.6 12.2M15 18L21.6 23.8' }), h('circle', { cx: 24, cy: 10.5, r: 3 }), h('circle', { cx: 24, cy: 25.5, r: 3 }))
 
   /** Set while dsh has a right sidebar. */
@@ -475,6 +475,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB }, GitTab))
   ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: TAB },
-    () => h(Fragment, null, h(ui.IconBranchOutlineRegular, { size: 16, 'aria-hidden': true }), 'Git'),
+    // Without the margins, which would make it tiny in a tab.
+    () => h(Fragment, null, h(GitArtwork, { size: 16, viewBox: '6 6 24 24' }), 'Git'),
   ))
 }
