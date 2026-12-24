@@ -1,4 +1,4 @@
-/** Registers the Factory agent preset: the plugins of dsh's Standard preset under their own identity. */
+/** Registers the Factory agent preset: the plugins of dsh's Standard preset plus our own. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
@@ -20,6 +20,9 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
     description: 'AI agents carry work from a ticket or alert through planning, isolated coding, automated testing, and review all the way to production.',
     order: 0,
     // Cloned because dsh writes generated ids into the rows it mounts.
-    plugins: structuredClone(base.plugins),
+    plugins: [
+      ...structuredClone(base.plugins),
+      { id: 'factory-persona', name: 'shashani-factory/persona' },
+    ],
   })
 }

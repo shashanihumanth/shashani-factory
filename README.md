@@ -6,10 +6,11 @@ Shashani Factory is a plugin that turns [DeepSeek Harness](https://github.com/de
 
 ### Factory preset
 
-Adds **Factory** to the agent presets. It has everything in Standard mode, and the presets that come with dsh stay unchanged. The skills, prompts and hooks of Shashani Factory will go into this preset only.
+Adds **Factory** to the agent presets. It has everything in Standard mode plus the agent behavior of Shashani Factory, and the presets that come with dsh stay unchanged.
 
 - Pick it when you start a session, or make it the default in **Settings → Agent presets**.
 - It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
+- The agent is called Veda: a senior software engineer with opinions and a dry sense of humor. This shows only in chat. Files, commits, pull requests and subagents get no persona, and a skill, a project instruction file or you can ask for another tone.
 - If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
 
 ### Web search
@@ -64,7 +65,7 @@ pnpm build
 pnpm test
 ```
 
-Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`. They must work for any tech stack.
+Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
 
 Anything else, such as a shared service or a UI panel, is its own component. To add one named `example`:
 
