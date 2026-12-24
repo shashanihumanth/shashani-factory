@@ -34,12 +34,17 @@ window.__ModuleLoader__.load({
         // The name of a DeepSeek account wins. While it is not known yet, the greeting has no name, so it never changes from one to another.
         ctx.inject(['accountUi', 'remote', 'remote.account', 'locale'], (account) => {
           let reads = 0
+          // Stays through a lost connection, after which dsh reports the account as if it were new.
+          let accountName
           const update = async ({ view, failed }, reset) => {
             // A lost connection says nothing new about an account we already know.
             if (!reset || (failed && view)) return
             const read = ++reads
-            if (view?.status !== 'credential-stored') return greet(view || failed ? theme.userName : undefined)
-            greet(undefined)
+            if (view?.status !== 'credential-stored') {
+              accountName = undefined
+              return greet(view || failed ? theme.userName : undefined)
+            }
+            greet(accountName)
             let fullName
             try {
               const profile = await account.remote.account.getProfile(account.accountUi.clientMetadata(account.locale.getSnapshot().active))
@@ -48,7 +53,9 @@ window.__ModuleLoader__.load({
             } catch (error) {
               console.warn('[shashani-factory] could not read the account name', error)
             }
-            if (read === reads) greet(fullName?.trim().split(/\s+/)[0] || theme.userName)
+            if (read !== reads) return
+            accountName = fullName?.trim().split(/\s+/)[0] || accountName
+            greet(accountName || theme.userName)
           }
           account.on('account-ui/change', update)
           account.effect(() => () => {
