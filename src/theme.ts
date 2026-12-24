@@ -136,6 +136,23 @@ const WORKSPACE_ACTIONS_STYLE = [
   '#dsw-icon-project-add-outline-regular>[fill=currentColor]{stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
 ].join('')
 
+/** Only the open sidebar uses the medium icon, so the collapsed one keeps its own button. */
+const NEW_SESSION = '[data-slot="sidebar.session.action"] button:has([data-icon=dsw-icon-new-chat-outline-medium])'
+
+/** "New Session" as a plain row like "Plugins" below it. The tokens also cover hover and the glass of the macOS app. */
+const NEW_SESSION_STYLE = [
+  'div:has(>[data-slot="sidebar.session.action"] [data-icon=dsw-icon-new-chat-outline-medium]){margin:0 0 2px}',
+  // dsh leaves 12px above "Plugins" for its button. Without them the rows are 2px apart, like the others.
+  'div:has(>[data-sidebar-scrollport]){margin-top:0}',
+  '[data-sidebar-scrollport][data-sidebar-scrollport]{grid-template-rows:0 max-content 2px max-content}',
+  `${NEW_SESSION}{height:32px;padding:5px calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));border:0 solid transparent;border-inline-width:var(--dsh-sidebar-paint-inset);background-clip:padding-box;font-weight:inherit;`
+  + '--dsw-alias-button-elevated-fill:transparent;--dsw-specific-sidebar-glass-fill:transparent;--dsw-alias-button-floating-hover:var(--dsw-alias-interactive-bg-hover);--dsw-specific-sidebar-glass-hover:var(--dsw-alias-interactive-bg-hover)}',
+  `${NEW_SESSION}:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}`,
+  `${NEW_SESSION} span:has(>svg){justify-content:flex-start;gap:var(--dsh-sidebar-label-gap)}`,
+  `${NEW_SESSION} svg{width:16px;height:16px;--shashani-icon-stroke:1}`,
+  '#dsw-icon-new-chat-outline-medium{stroke-width:var(--shashani-icon-stroke,1.3)}',
+].join('')
+
 /** Session rows and search results in the sidebar. The rows of subagents, which also show a state, have no `aria-selected`. */
 const SESSION = '[role=treeitem][aria-selected]'
 
@@ -162,6 +179,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: SCOPED_STYLE },
       { kind: 'style', text: MESSAGE_ACTIONS_STYLE },
       { kind: 'style', text: WORKSPACE_ACTIONS_STYLE },
+      { kind: 'style', text: NEW_SESSION_STYLE },
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
