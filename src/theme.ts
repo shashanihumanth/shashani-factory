@@ -1,7 +1,8 @@
-/** Recolors dsh's Light and Dark, restyles its message buttons and session dots, and puts our logo and name on it. DESIGN.md explains every color; the tests keep the two equal. */
+/** Recolors dsh's Light and Dark, restyles its message buttons and session dots, puts our logo and name on it, and greets the user. DESIGN.md explains every color; the tests keep the two equal. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
+import { GREETING_STYLE, userName, userNameStyle } from './greeting.ts'
 
 export const name = 'shashani-factory-theme'
 
@@ -171,11 +172,14 @@ export const SESSION_DOT_STYLE = [
 ].join('')
 
 export function apply(ctx: Context): void {
+  const owner = userName()
   // dsh loads a browser half only for a whole package, so client.js belongs to the bundle and acts on this global.
-  ctx.on('webserver/index-inject', (table) => {
+  ctx.on('webserver/index-inject', (table, peer) => {
+    // Someone the owner shares dsh with is not the person this account belongs to.
+    const viewer = peer.principal.kind === 'owner' ? owner : undefined
     const canvas = pair('canvas')
     table.push(
-      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: { tokens, brand } },
+      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: { tokens, brand, userName: viewer } },
       // Until its scripts run, dsh paints its own background. `html` outranks the white of its first stylesheet.
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
       { kind: 'style', text: SCOPED_STYLE },
@@ -184,6 +188,8 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: NEW_SESSION_STYLE },
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
+      { kind: 'style', text: GREETING_STYLE },
+      ...viewer === undefined ? [] : [{ kind: 'style' as const, text: userNameStyle(viewer) }],
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
     )
   })

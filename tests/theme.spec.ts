@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { Context } from '@deepseek-ai/cordis'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from '../src/brand.ts'
+import { firstName, GREETING_STYLE, userName, userNameStyle } from '../src/greeting.ts'
 import * as theme from '../src/theme.ts'
 
 const { palette, tokens } = theme
@@ -79,29 +80,39 @@ for (const mode of ['light', 'dark'] as const) {
   })
 }
 
-/** Runs client.js as the page does and returns what it hands to dsh's theme and slot services. */
-const runClient = (global: unknown): unknown[][] => {
+const OWNER = { principal: { kind: 'owner' } } as never
+const GUEST = { principal: { kind: 'guest' } } as never
+
+/** Runs client.js as the page does and returns what it hands to dsh's theme and slot services. `account` stands for dsh's account services. */
+const runClient = (global: unknown, account?: Record<string, unknown>): unknown[][] => {
   const calls: unknown[][] = []
-  const createElement = (_tag: string, props: any): string => props.dangerouslySetInnerHTML.__html
+  const createElement = (_tag: string, props: any, text?: string): string => text ?? props.dangerouslySetInnerHTML.__html
+  const useSyncExternalStore = (_subscribe: unknown, snapshot: () => unknown): unknown => snapshot()
+  const console = { warn: () => {} }
   const window = {
     __SHASHANI_FACTORY_THEME__: global,
     __ModuleLoader__: {
       load({ id, factory }: { id: string, factory: (require: unknown) => { inject: string[], apply: (ctx: unknown) => void } }) {
         assert.equal(id, 'shashani-factory')
-        const plugin = factory(() => ({ createElement }))
+        const plugin = factory(() => ({ createElement, useSyncExternalStore }))
         assert.deepEqual([...plugin.inject], ['slots', 'theme'])
         plugin.apply({
           effect: (run: () => unknown) => run(),
+          // dsh refuses a service that was not asked for by name, also the `remote` of `remote.account`.
+          inject: (services: string[], run: (scope: unknown) => unknown) => account
+            && run(Object.fromEntries(Object.entries(account).filter(([key]) => ['on', 'effect', ...services].includes(key)))),
           theme: { overrideTokens: (...args: unknown[]) => calls.push(args) },
           slots: {
             inject: (_slot: string, run: () => unknown) => run(),
-            register: ({ name, priority }: { name: string, priority: number }, component: () => unknown) => calls.push([name, priority, component()]),
+            // A getter, because dsh renders a component again when its state changes.
+            register: ({ name, priority }: { name: string, priority: number }, component: () => unknown) =>
+              calls.push(Object.defineProperty([name, priority], 2, { get: component, enumerable: true })),
           },
         })
       },
     },
   }
-  runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), { window })
+  runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), { window, console })
   return calls
 }
 
@@ -109,8 +120,8 @@ test('the page gets the colors, logo and name while the component is on, and non
   const ctx = new Context()
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
-  ctx.emit('webserver/index-inject', table, {} as never)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'])
+  ctx.emit('webserver/index-inject', table, OWNER)
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'].filter((_, at) => at !== 9 || userName() !== undefined))
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
@@ -122,13 +133,84 @@ test('the page gets the colors, logo and name while the component is on, and non
     ['shashani-factory/theme', tokens],
     ['sidebar.brand.mark', -1, brand.mark],
     ['sidebar.brand.name', -1, brand.name],
+    ['conversation.hero.brand.mark', -1, userName() ? `What’s up next, ${userName()}?` : 'What’s up next?'],
   ])
 
   await fiber.dispose()
   const after: unknown[] = []
-  ctx.emit('webserver/index-inject', after as never, {} as never)
+  ctx.emit('webserver/index-inject', after as never, OWNER)
   assert.deepEqual(after, [])
   assert.deepEqual(runClient(undefined), [])
+})
+
+test('someone the owner shares dsh with does not see the name of the owner', async () => {
+  const ctx = new Context()
+  await ctx.plugin(theme)
+  const table: any[] = []
+  ctx.emit('webserver/index-inject', table, GUEST)
+  assert.equal(table[0].value.userName, undefined)
+  assert.ok(!table.some(row => row.kind === 'style' && row.text.includes('data-signed-out')))
+})
+
+test('the first name comes from the full name, or else from the login name', () => {
+  assert.equal(firstName('Humanth Shashani', 'hs'), 'Humanth')
+  assert.equal(firstName('  élodie', 'x'), 'Élodie')
+  assert.equal(firstName('', 'humanth'), 'Humanth')
+})
+
+test('the greeting follows the DeepSeek account', async () => {
+  let changed!: (state: unknown, reset: boolean) => void
+  let unloaded!: () => void
+  let answer: () => Promise<unknown> = async () => undefined
+  const profile = (name: string | null) => async () => ({ ok: true, value: { status: 'ready', value: { name, contact: '138****0000' } } })
+  const calls = runClient({ tokens, brand, userName: 'Owner' }, {
+    accountUi: { getSnapshot: () => ({ view: undefined, failed: false }), clientMetadata: () => ({}) },
+    locale: { getSnapshot: () => ({ active: 'en' }) },
+    remote: { account: { getProfile: () => answer() } },
+    on: (_event: string, listener: typeof changed) => { changed = listener },
+    effect: (run: () => () => void) => { unloaded = run() },
+  })
+  const greeting = (): unknown => calls.at(-1)![2]
+  const signedIn = { view: { status: 'credential-stored' }, failed: false }
+  const settled = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
+  assert.equal(greeting(), 'What’s up next?', 'account state not known yet')
+
+  changed({ view: { status: 'signed-out' }, failed: false }, true)
+  assert.equal(greeting(), 'What’s up next, Owner?')
+
+  answer = profile('Ada Lovelace')
+  changed(signedIn, true)
+  assert.equal(greeting(), 'What’s up next?', 'account name still loading')
+  await settled()
+  assert.equal(greeting(), 'What’s up next, Ada?')
+  changed({ ...signedIn, failed: true }, true)
+  assert.equal(greeting(), 'What’s up next, Ada?', 'a lost connection changes nothing')
+
+  for (const nameless of [profile(null), async () => ({ ok: false }), async () => { throw new Error('offline') }]) {
+    answer = nameless
+    changed(signedIn, true)
+    await settled()
+    assert.equal(greeting(), 'What’s up next, Owner?')
+  }
+
+  answer = profile('Ada Lovelace')
+  changed(signedIn, true)
+  changed({ view: { status: 'signed-out' }, failed: false }, true)
+  await settled()
+  assert.equal(greeting(), 'What’s up next, Owner?', 'a late answer after signing out')
+
+  changed(signedIn, true)
+  await settled()
+  unloaded()
+  assert.equal(greeting(), 'What’s up next, Owner?')
+})
+
+test('a name cannot break out of the style, and the font is part of it', () => {
+  const css = userNameStyle('A"}</style>\\')
+  assert.ok(css.includes('content:"A\\22 \\7d \\3c \\2f style\\3e \\5c "'), css)
+  assert.ok(userNameStyle('élodie').includes('content:"É"'))
+  // "wOF2", the start of every such font.
+  assert.match(GREETING_STYLE, /base64,d09GMg/)
 })
 
 test('the browser tab gets our icon, and our name at the end of every title', () => {
@@ -152,7 +234,7 @@ test('every style closes its blocks, nests no :has(), and reads every variable i
   const ctx = new Context()
   await ctx.plugin(theme)
   const table: any[] = []
-  ctx.emit('webserver/index-inject', table, {} as never)
+  ctx.emit('webserver/index-inject', table, OWNER)
   const styles: string[] = table.filter(row => row.kind === 'style').map(row => row.text)
   // An open block would swallow the rules after it, and the browser reports nothing.
   for (const css of styles) assert.equal(css.split('{').length, css.split('}').length, css)

@@ -48,18 +48,22 @@ Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` 
 
 ### Theme
 
-Gives dsh the colors of the Claude desktop app, and the Shashani Factory logo and name, in every session and not only in the Factory preset.
+Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and name, and a new session page that greets you by name. It works in every session and not only in the Factory preset.
 
 | Light | Dark |
 |---|---|
+| ![The new session page with the greeting in light mode](docs/images/home-light.png) | ![The new session page with the greeting in dark mode](docs/images/home-dark.png) |
 | ![A dsh chat with the theme in light mode](docs/images/theme-light.png) | ![A dsh chat with the theme in dark mode](docs/images/theme-dark.png) |
 
 - Light, Dark and System in **Settings → General** keep working.
-- The logo and name replace those of dsh in the sidebar and the browser tab. The logo floats and blinks, and stays still if your system asks for reduced motion. The home screen and the installed app keep the logo of dsh.
+- The logo and name replace those of dsh in the sidebar and the browser tab. The logo floats and blinks, and stays still if your system asks for reduced motion. The installed app keeps the logo of dsh.
+- The new session page asks "What's up next, Humanth?" with your own name, in English, instead of showing the whales, the headline and the Preview badge of dsh.
+- The name is the first name of your DeepSeek account. Without one, it is the first name of the account that runs dsh on your computer, or its login name. On Windows it is always the login name.
+- Until you sign in to DeepSeek, that name also replaces "More" at the bottom of the sidebar. The menu behind it is the same. People you share dsh with do not see the name of your computer account.
 - The buttons below a message, and those next to "Workspaces" in the sidebar, sit closer together and have thicker lines, as in the Claude desktop app.
 - "New Session" is a plain row like "Plugins", not a raised button.
 - Sessions in the sidebar show a dot: fading gray while running, amber when one needs you, blue when finished and red when failed. Blue and red go away when you open the session.
-- Everything else it changes is color. Other fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
+- Everything else it changes is color. All other fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
 - It needs the **Shashani Factory** component of the bundle, so keep that one on too.
 - To get the look of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
 - [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.
@@ -128,7 +132,7 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, logo and name while the Theme component is on. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
+dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, the logo and the names while the Theme component is on. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`, and the greeting in `src/greeting.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
 
 `pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 
@@ -136,4 +140,4 @@ The plugin never edits dsh's own files. It changes dsh only through its rows in 
 
 ## License
 
-[MIT](LICENSE). The skills in `skills/mattpocock` are by Matt Pocock, also under the [MIT license](skills/mattpocock/LICENSE).
+[MIT](LICENSE). The skills in `skills/mattpocock` are by Matt Pocock, also under the [MIT license](skills/mattpocock/LICENSE). The font in `fonts` is [Newsreader](https://github.com/productiontype/Newsreader), under the [SIL Open Font License](fonts/newsreader-OFL.txt).

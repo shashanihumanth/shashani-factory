@@ -48,6 +48,11 @@ jobs:
           grep -q 'productTitle=`DeepSeek Harness`' dsh-client-ui-layout/lib/client.js
           grep -q 'sidebar\.brand\.mark' dsh-client-ui-sidebar/lib/client.js
           grep -q 'sidebar\.brand\.name' dsh-client-ui-sidebar/lib/client.js
+          grep -q 'conversation\.hero\.brand\.mark' dsh-client-ui-conversation/lib/client.js
+          grep -q 'headline===void 0&&' dsh-client-ui-conversation/lib/client.js
+          grep -q '"data-home-whale":' dsh-client-ui-brand-official/lib/client.js
+          grep -q '"data-collapsed":!wide,"data-signed-out":!signedIn' dsh-client-ui-settings-account/lib/client.js
+          grep -q 'account-ui/change' dsh-client-ui-settings-account/lib/client.js
           grep -q 'sidebar\.session\.action' dsh-client-ui-sidebar/lib/client.js
           grep -q 'IconNewChatOutlineMedium' dsh-client-ui-sidebar/lib/client.js
           grep -q '"data-sidebar-scrollport":' dsh-client-ui-sidebar/lib/client.js
