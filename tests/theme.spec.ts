@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { Context } from '@deepseek-ai/cordis'
+import { brand, TAB_SCRIPT } from '../src/brand.ts'
 import * as theme from '../src/theme.ts'
 
 const { palette, tokens } = theme
@@ -78,17 +79,25 @@ for (const mode of ['light', 'dark'] as const) {
   })
 }
 
-/** Runs client.js as the page does and returns what it hands to dsh's theme service. */
+/** Runs client.js as the page does and returns what it hands to dsh's theme and slot services. */
 const runClient = (global: unknown): unknown[][] => {
   const calls: unknown[][] = []
+  const createElement = (_tag: string, props: any): string => props.dangerouslySetInnerHTML.__html
   const window = {
     __SHASHANI_FACTORY_THEME__: global,
     __ModuleLoader__: {
-      load({ id, factory }: { id: string, factory: () => { inject: string[], apply: (ctx: unknown) => void } }) {
+      load({ id, factory }: { id: string, factory: (require: unknown) => { inject: string[], apply: (ctx: unknown) => void } }) {
         assert.equal(id, 'shashani-factory')
-        const plugin = factory()
-        assert.deepEqual([...plugin.inject], ['theme'])
-        plugin.apply({ effect: (run: () => unknown) => run(), theme: { overrideTokens: (...args: unknown[]) => calls.push(args) } })
+        const plugin = factory(() => ({ createElement }))
+        assert.deepEqual([...plugin.inject], ['slots', 'theme'])
+        plugin.apply({
+          effect: (run: () => unknown) => run(),
+          theme: { overrideTokens: (...args: unknown[]) => calls.push(args) },
+          slots: {
+            inject: (_slot: string, run: () => unknown) => run(),
+            register: ({ name, priority }: { name: string, priority: number }, component: () => unknown) => calls.push([name, priority, component()]),
+          },
+        })
       },
     },
   }
@@ -96,12 +105,12 @@ const runClient = (global: unknown): unknown[][] => {
   return calls
 }
 
-test('the page gets the colors while the component is on, and none after it is switched off', async () => {
+test('the page gets the colors, logo and name while the component is on, and none after it is switched off', async () => {
   const ctx = new Context()
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, {} as never)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style'])
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'script'])
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
@@ -109,11 +118,36 @@ test('the page gets the colors while the component is on, and none after it is s
     '[data-option-line]{--dsw-alias-button-info-fill:light-dark(#1d5fa8,#6aaaf1)}',
     '[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:light-dark(#e1e1e1,#454545)}',
   ].join(''))
-  assert.deepEqual(runClient(table[0].value), [['shashani-factory/theme', tokens]])
+  assert.deepEqual(runClient(table[0].value), [
+    ['shashani-factory/theme', tokens],
+    ['sidebar.brand.mark', -1, brand.mark],
+    ['sidebar.brand.name', -1, brand.name],
+  ])
 
   await fiber.dispose()
   const after: unknown[] = []
   ctx.emit('webserver/index-inject', after as never, {} as never)
   assert.deepEqual(after, [])
   assert.deepEqual(runClient(undefined), [])
+})
+
+test('the browser tab gets our icon, and our name at the end of every title', () => {
+  const links = [{ href: 'favicon-dark.svg' }, { href: 'favicon.svg' }]
+  const document = { title: 'DeepSeek Harness', querySelectorAll: () => links, querySelector: () => ({}) }
+  let changed = (): void => {}
+  class MutationObserver {
+    constructor(callback: () => void) { changed = callback }
+    observe(): void {}
+  }
+  runInNewContext(TAB_SCRIPT, { document, MutationObserver })
+  assert.equal(document.title, 'Shashani Factory')
+  for (const { href } of links) assert.equal(decodeURIComponent(href), `data:image/svg+xml,${brand.mark}`)
+
+  document.title = 'Fix DeepSeek Harness login — DeepSeek Harness'
+  changed()
+  assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
+})
+
+test('the scripts and styles cannot end their own element early', () => {
+  assert.doesNotMatch(TAB_SCRIPT, /<\/script/i)
 })

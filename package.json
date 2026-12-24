@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
@@ -89,6 +89,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-theme"
       ]
     }
