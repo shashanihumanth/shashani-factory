@@ -45,7 +45,7 @@ const HEADLINE = `div:has(>span>${MARK}):has(>span+span>span+span)`
  */
 export const GREETING_STYLE = [
   `@font-face{font-family:"Shashani Newsreader";src:url(data:font/woff2;base64,${FONT}) format("woff2")}`,
-  `${HEADLINE}{margin-bottom:16px;font:400 min(37px,8vw)/1.25 "Shashani Newsreader",serif;letter-spacing:-.03em;text-align:center;text-wrap:balance}`,
+  `${HEADLINE}{margin-bottom:16px;font:400 min(37px,8vw)/1.25 "Shashani Newsreader",serif;letter-spacing:-.03em;text-align:center;text-wrap:balance;overflow-wrap:anywhere}`,
   `${HEADLINE}>span{flex:0 1 auto}`,
   `${HEADLINE}>span+span,div:not(:has(>span+span>span+span))>span:has(>${MARK}),[data-home-whale][data-home-whale]{display:none}`,
 ].join('')

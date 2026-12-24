@@ -25,7 +25,8 @@ The new session page asks "What's up next, Humanth?" in place of dsh's whale, he
 
 - **Font:** Newsreader Regular at 37px with -0.03em between letters, which gives the line the width it has in the app. The app's own font is private. Newsreader ships with the plugin in Latin letters only, and other scripts use the serif font of the system.
 - **Narrow screens:** 8% of the window width, at most 37px, so a short name stays on one line on a phone.
-- **While the name loads:** the line has no name, so it never changes from one name to another.
+- **Long names:** they wrap, and a word wider than the screen breaks.
+- **While the name loads:** the line has no name, so it never changes from one name to another. After a lost connection it keeps the name it had.
 - The review page of a change request has its own headline, which stays that of dsh.
 
 ## Name in the sidebar

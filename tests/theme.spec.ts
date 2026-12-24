@@ -186,9 +186,18 @@ test('the greeting follows the DeepSeek account', async () => {
   changed({ ...signedIn, failed: true }, true)
   assert.equal(greeting(), 'What’s up next, Ada?', 'a lost connection changes nothing')
 
+  answer = async () => { throw new Error('still offline') }
+  changed(signedIn, true)
+  assert.equal(greeting(), 'What’s up next, Ada?', 'reading the same account again after a reconnect')
+  await settled()
+  assert.equal(greeting(), 'What’s up next, Ada?', 'a failed read keeps the name')
+
+  const signedOut = { view: { status: 'signed-out' }, failed: false }
   for (const nameless of [profile(null), async () => ({ ok: false }), async () => { throw new Error('offline') }]) {
     answer = nameless
+    changed(signedOut, true)
     changed(signedIn, true)
+    assert.equal(greeting(), 'What’s up next?', 'the name of the last account is gone')
     await settled()
     assert.equal(greeting(), 'What’s up next, Owner?')
   }
