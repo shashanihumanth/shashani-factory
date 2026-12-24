@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pack --out shashani-factory.tgz
+      - name: Install the oldest supported dsh
+        run: npm install --global "@deepseek-ai/dsh@$(jq -r '.engines.dsh | ltrimstr("^")' package.json)"
+      - name: Install the package into the web profile and check that every component activates
+        run: |
+          dsh plugin --profile web add ./shashani-factory.tgz
+          dsh --profile web --dump-config | grep '^# == shashani-factory$'
+          timeout 90 dsh web --no-open > web.log 2>&1 &
+          # dsh prints components that did not activate, then its address.
+          timeout 60 sh -c 'until grep -q "^dsh web: http" web.log; do sleep 1; done'
+          # Not `! grep`, whose failure does not stop the step.
+          if grep -A 2 'shashani-factory' web.log; then exit 1; fi

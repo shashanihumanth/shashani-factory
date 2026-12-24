@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Shashani Factory",
+    "description": "Turn DeepSeek Harness into a software factory. One plugin made of separate components that you can switch on or off below. This first release is the foundation: it installs cleanly and does not change how dsh behaves yet.",
+    "detail": "docs/DETAIL.md"
+  }
+}
