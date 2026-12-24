@@ -10,8 +10,8 @@ The `web_search` tool uses your own [SearXNG](https://docs.searxng.org/) instanc
 
 - SearXNG must be running, with `json` listed under `search.formats` in its `settings.yml`.
 - Searches use the engines in SearXNG's `general` category, best score first.
-- If SearXNG or all of its engines fail, the search reports an error. It never falls back to a paid provider.
-- If a search finds nothing while some engines are failing, the agent is told which ones, so it does not assume that no pages exist.
+- If SearXNG cannot be reached or gives a bad answer, the search reports an error. It never falls back to a paid provider.
+- If a search finds nothing while engines are failing, the agent is told which ones, so it does not assume that no pages exist.
 - If you switch the component off, choose another provider in **Plugins → Web search and fetch**. Until then, searches fail.
 
 The default address is `http://127.0.0.1:8080`. To change it, add this to `~/.dsh/profiles/web/cordis.patch.yml`:
