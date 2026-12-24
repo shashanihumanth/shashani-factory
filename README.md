@@ -48,7 +48,7 @@ Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` 
 
 ### Git panel
 
-Adds a **Git** section to dsh's session panel, so you see where every piece of work is and what it waits for. It works in every session and not only in the Factory preset.
+Adds a **Git** section to dsh's session panel, so you see where every piece of work is and what it waits for, and a **Git** tab in the right sidebar with the commit graph. It works in every session and not only in the Factory preset.
 
 - It lists every open branch and worktree of the repository. The branch of this session comes first, then branches that are stuck, then the latest. Branches of `/implement-spec` tickets are below their integration branch, with the number of tickets merged so far.
 - Each branch has a stage:
@@ -64,7 +64,21 @@ Adds a **Git** section to dsh's session panel, so you see where every piece of w
 | Clean up | Merged, but the branch or its worktree is still there |
 
 - `research/` and `prototype/` branches are folded away, because they are kept on purpose.
-- Below are the last 3 commits of the default branch. Click a branch or commit to open its pull request on GitHub.
+- Click a branch to open its pull request on GitHub.
+- Below are the last 3 commits of the default branch. Click one, or **Show the graph**, to open the tab.
+
+The tab shows the default branch, always as the first line, and all open branches. **This session** narrows it to the branch of the session. It starts with the latest 200 commits, and **Show more** adds 200. Click a commit, or move with the arrow keys, to see:
+
+| View | Shows |
+|---|---|
+| Commit details | Message, author, date, hash, parents, branches and tags, the pull request with its CI result, and the changed files |
+| Content | A changed file as it is in that commit |
+| Diff | What the commit changed in a file. A merge commit shows what it brought into its first parent |
+
+Binary files and files over 512 KB are not shown.
+
+For both the section and the tab:
+
 - It only shows. It never changes the repository.
 - It updates while you look at it: Git every 10 seconds, pull requests and CI every 30 seconds, and both when the agent starts or finishes a turn.
 - Pull requests and CI need the [`gh`](https://cli.github.com/) CLI, signed in. Without it, the stages come from Git alone.

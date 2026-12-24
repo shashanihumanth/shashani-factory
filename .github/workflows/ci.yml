@@ -68,7 +68,9 @@ jobs:
           grep -q 'conversation\.session\.panel\.section' dsh-client-ui-session-panel/lib/client.js
           grep -q 'conversation\.session\.panel\.fold' dsh-client-ui-session-panel/lib/client.js
           grep -q 'data-session-panel-row' dsh-client-ui-session-panel/lib/client.js
-          for icon in $(grep -o 'ui\.Icon[A-Za-z]*' "$GITHUB_WORKSPACE/client.js" | sort -u | cut -d. -f2); do grep -q "\b$icon\b" dsh-client-ui-primitives/lib/client.js; done
+          grep -q 'sidebar\.right\.pane\.tab' dsh-client-ui-sidebar-right/lib/client.js
+          grep -q 'sidebarRightTabs' dsh-client-ui-sidebar-right/lib/client.js
+          for part in $(grep -o '\bui\.[A-Za-z]*' "$GITHUB_WORKSPACE/client.js" | sort -u | cut -d. -f2); do grep -q "\b$part\b" dsh-client-ui-primitives/lib/client.js; done
       - name: Install the package into the web profile and check that every component activates
         run: |
           dsh plugin --profile web add ./shashani-factory.tgz

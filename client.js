@@ -70,13 +70,18 @@ window.__ModuleLoader__.load({
   },
 })
 
-/** The Git section of the session panel: open branches with their stage, and the latest commits. src/git-panel.ts serves the data. */
-function addGitPanel(ctx, require, { openWork }) {
-  const { createElement: h, useEffect, useState } = require('react')
+/**
+ * The Git section of the session panel, with open branches and the latest commits, and the tab in the right sidebar with
+ * the graph and one commit. src/git-panel.ts serves the data and the style.
+ */
+function addGitPanel(ctx, require, { path: gitPath }) {
+  const { createElement: h, useEffect, useRef, useState } = require('react')
   const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
   const REFRESH_MS = 10_000
   // dsh folds a list after five rows, and only when that hides at least two.
   const SHOWN = 5
+  const PAGE = 200
+  const TAB = 'shashani-factory-git'
 
   const STAGES = {
     working: ['Working', ui.IconEditOutlineRegular],
@@ -88,12 +93,30 @@ function addGitPanel(ctx, require, { openWork }) {
     ready: ['Ready', ui.IconCheckOutlineRegular],
     cleanup: ['Clean up', ui.IconTrashOutlineRegular],
   }
-  const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`
+  /** What CI said about a pull request, as one of the stages above. */
+  const CHECKS = { passed: ['CI passed', 'ready'], failed: ['CI failed', 'failed'], pending: ['CI running', 'running'], none: ['No checks', 'unchecked'] }
+  const count = (number, word) => `${number.toLocaleString('en')} ${word}${number === 1 ? '' : 's'}`
+  const openLink = url => window.open(url, '_blank', 'noopener,noreferrer')
+  const gitUrl = (sessionId, view, query = {}) => `${gitPath}?${new URLSearchParams({ session: sessionId, view, ...query })}`
 
-  /** Reads while the panel shows and the page is visible, and at once when a turn starts or ends. */
-  function useOpenWork(sessionId, running) {
+  /** Set while dsh has a right sidebar. */
+  let openGraph
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
+    scope.effect(() => scope.sidebarRightTabs.register({
+      id: TAB, kind: TAB, title: () => 'Git',
+      guide: [{ id: 'graph', order: 70, title: () => 'Git', description: () => 'Commits and branches of this repository', icon: ui.IconBranchOutlineRegular }],
+    }))
+    scope.effect(() => {
+      openGraph = commit => scope.sidebarRight.openTab(TAB, commit && { params: { commit } })
+      return () => { openGraph = undefined }
+    })
+  })
+
+  /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. */
+  function useLive(url, running, isVisible = true) {
     const [text, setText] = useState()
     useEffect(() => {
+      if (!isVisible) return
       let timer
       let request
       const read = async (fresh) => {
@@ -102,11 +125,11 @@ function addGitPanel(ctx, require, { openWork }) {
         if (document.visibilityState === 'hidden') return
         const { signal } = request = new AbortController()
         try {
-          const response = await fetch(`${openWork}?session=${encodeURIComponent(sessionId)}${fresh ? '&fresh' : ''}`, { signal })
+          const response = await fetch(fresh ? `${url}&fresh` : url, { signal })
           // The same text keeps the state, so nothing is drawn again. A failure keeps what is shown.
           if (response.ok) setText(await response.text())
         } catch (error) {
-          if (!signal.aborted) console.warn('[shashani-factory] could not read the open work', error)
+          if (!signal.aborted) console.warn('[shashani-factory] could not read the repository', error)
         }
         if (!signal.aborted) timer = setTimeout(read, REFRESH_MS)
       }
@@ -118,27 +141,43 @@ function addGitPanel(ctx, require, { openWork }) {
         clearTimeout(timer)
         request?.abort()
       }
-    }, [sessionId, running])
+    }, [url, running, isVisible])
     return text === undefined ? undefined : JSON.parse(text)
   }
 
+  /** Reads something that never changes, such as a commit. `undefined` while it loads, `null` when it cannot be read. */
+  function useOnce(url) {
+    const [answer, setAnswer] = useState({})
+    useEffect(() => {
+      if (!url) return
+      const request = new AbortController()
+      fetch(url, { signal: request.signal })
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null)
+        .then((value) => { if (!request.signal.aborted) setAnswer({ url, value }) })
+      return () => request.abort()
+    }, [url])
+    return answer.url === url ? answer.value : undefined
+  }
+
   /** One line of the panel. dsh styles it by these attributes. */
-  function Row({ at, icon, name, detail, url, trailing, ...attributes }) {
+  function Row({ at, icon, name, detail, url, onOpen, trailing, ...attributes }) {
     const body = { 'data-row-part': 'body' }
     const label = detail ? `${name}, ${detail}` : name
+    const action = onOpen ? { ...body, type: 'button', 'aria-label': label, onClick: onOpen }
+      : url && { ...body, type: 'button', 'aria-label': `${label}. Open on GitHub`, onClick: () => openLink(url) }
     return h('div', { 'data-session-panel-row': '', style: { '--at': at }, ...attributes },
       h(ui.Tooltip, { label, side: 'left', delayMs: 500 },
-        h(url ? 'button' : 'span', url ? { ...body, type: 'button', 'aria-label': `${label}. Open on GitHub`, onClick: () => window.open(url, '_blank', 'noopener,noreferrer') } : body,
+        h(action ? 'button' : 'span', action || body,
           icon && h('span', { 'data-row-part': 'icon', 'aria-hidden': true }, icon),
           h('span', { 'data-row-part': 'content' }, name))),
       trailing)
   }
 
-  function Stage({ stage, files }) {
-    const [word, Icon] = STAGES[stage]
-    return h('span', { 'data-row-part': 'trailing', 'data-stage': stage },
-      Icon ? h(Icon, { size: 14, 'aria-hidden': true }) : h('span', { className: 'shashani-git-dot' }),
-      stage === 'working' && files > 0 ? count(files, 'file') : word)
+  function Stage({ stage, children, ...attributes }) {
+    const Icon = STAGES[stage][1]
+    return h('span', { ...attributes, 'data-stage': stage },
+      Icon ? h(Icon, { size: 14, 'aria-hidden': true }) : h('span', { className: 'shashani-git-dot' }), children)
   }
 
   const commitIcon = h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor' },
@@ -147,22 +186,28 @@ function addGitPanel(ctx, require, { openWork }) {
   function branchRows({ name, stage, files, current, pullRequest, tickets, merged }, isTicket) {
     const detail = [STAGES[stage][0], files > 0 && count(files, 'uncommitted file'), pullRequest && `pull request #${pullRequest.number}`, current && 'this session'].filter(Boolean).join(', ')
     return [
-      { key: name, name, detail, url: pullRequest?.url, icon: h(ui.IconBranchOutlineRegular, { size: 16 }), 
+      { key: name, name, detail, url: pullRequest?.url, icon: h(ui.IconBranchOutlineRegular, { size: 16 }),
         // A new key draws the stage again, which plays its motion once.
-        trailing: h(Stage, { key: stage, stage, files }),
+        trailing: h(Stage, { key: stage, stage, 'data-row-part': 'trailing' }, stage === 'working' && files > 0 ? count(files, 'file') : STAGES[stage][0]),
         ...isTicket && { 'data-ticket': '' }, ...current && { 'aria-current': 'true' } },
       ...tickets.flatMap(ticket => branchRows(ticket, true)),
       ...merged > 0 ? [{ key: `${name} merged`, name: `${count(merged, 'ticket')} merged`, icon: h(ui.IconCheckOutlineRegular, { size: 16 }), 'data-ticket': '' }] : [],
     ]
   }
 
-  function GitSection({ sessionId, useSessionStatus, renderFactorySlot }) {
-    const work = useOpenWork(sessionId, useSessionStatus(statuses => statuses.get(sessionId)?.running))
+  const useRunning = (useSessionStatus, sessionId) => useSessionStatus(statuses => statuses.get(sessionId)?.running)
+
+  function GitSection({ sessionId, useSessionStatus, renderFactorySlot, dismissOverlay }) {
+    const work = useLive(gitUrl(sessionId, 'work'), useRunning(useSessionStatus, sessionId))
     const [unfolded, setUnfolded] = useState({})
     if (work?.state !== 'ready') return null
     const { branches, kept, recent, offline } = work
     const fold = (id, label) => renderFactorySlot('conversation.session.panel.fold', {
       expanded: Boolean(unfolded[id]), label, name: label, onToggle: () => setUnfolded({ ...unfolded, [id]: !unfolded[id] }),
+    })
+    const show = openGraph && ((commit) => {
+      dismissOverlay()
+      openGraph(commit)
     })
     const isLong = branches.length > SHOWN + 1
     const rows = (isLong && !unfolded.branches ? branches.slice(0, SHOWN) : branches).flatMap(branch => branchRows(branch, false))
@@ -175,10 +220,177 @@ function addGitPanel(ctx, require, { openWork }) {
       offline && h('div', { className: 'shashani-git-note' }, 'No answer from GitHub, so pull requests and CI are missing'),
       h('div', { className: 'shashani-git-note' }, 'Recent commits'),
       recent.map(({ hash, title, pullRequest }, at) => h(Row, {
-        key: hash, at: rows.length + at, name: title, icon: commitIcon, url: pullRequest?.url,
+        key: hash, at: rows.length + at, name: title, icon: commitIcon, url: pullRequest?.url, onOpen: show && (() => show(hash)),
         detail: pullRequest && `pull request #${pullRequest.number}`,
         trailing: pullRequest && h('span', { 'data-row-part': 'trailing' }, `#${pullRequest.number}`),
-      })))
+      })),
+      show && h(Row, { at: rows.length + recent.length, name: 'Show the graph', icon: h(ui.IconBranchOutlineRegular, { size: 16 }), onOpen: () => show() }))
+  }
+
+  const LANE = 12
+  const ROW = 28
+  const MIDDLE = ROW / 2
+  const laneX = lane => 9 + lane * LANE
+  function linePath({ from, to, part }) {
+    const [x, y] = [laneX(from), laneX(to)]
+    const [start, end] = part === 'bottom' ? [MIDDLE, ROW] : [0, part === 'top' ? MIDDLE : ROW]
+    if (from === to) return `M${x} ${start}V${end}`
+    // The curve leaves and arrives upright, so it joins the lines of the next rows.
+    return `M${x} ${start}C${x} ${end - 2} ${y} ${start + 2} ${y} ${end}`
+  }
+
+  /** The first color is only for the default branch. The others repeat. */
+  const lineColor = color => color === 0 ? 0 : (color - 1) % 4 + 1
+
+  function Labels({ labels, color }) {
+    return labels.map(({ name, kind, current }) => h('span', { key: `${kind} ${name}`, className: 'shashani-git-label', title: name, ...kind === 'branch' && { 'data-color': lineColor(color) }, ...current && { 'data-current': '' } },
+      current && h(ui.IconCheckOutlineRegular, { size: 12, 'aria-label': 'This session:' }), kind === 'tag' ? `tag: ${name}` : name))
+  }
+
+  function Graph({ commits, selected, onSelect }) {
+    const list = useRef(null)
+    const width = laneX(Math.max(0, ...commits.map(({ lane, lines }) => Math.max(lane, ...lines.map(({ from, to }) => Math.max(from, to)))))) + 9
+    // A commit that was opened from the panel can be further down.
+    useEffect(() => { list.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }) }, [selected, commits.length > 0])
+    const onKeyDown = (event) => {
+      const next = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[event.key]
+      const target = next && document.activeElement[next]
+      if (!target?.dataset.hash) return
+      event.preventDefault()
+      target.focus()
+      onSelect(target.dataset.hash)
+    }
+    // One stop for the Tab key; the arrow keys move between commits.
+    const stop = commits.some(({ hash }) => hash === selected) ? selected : commits[0]?.hash
+    return h('div', { ref: list, role: 'group', 'aria-label': 'Commits', className: 'shashani-git-graph', style: { '--graph': `${Math.min(width, 9 + 10 * LANE)}px` }, onKeyDown },
+      commits.map(({ hash, title, pullRequest, labels, lane, color, lines }, at) => h('button', {
+        key: hash, type: 'button', 'data-hash': hash, 'aria-pressed': hash === selected, tabIndex: hash === stop ? 0 : -1, onClick: () => onSelect(hash),
+        // Only what is on the first screen moves.
+        ...at < 30 && { 'data-enter': '', style: { '--at': at } },
+      },
+      h('svg', { width, height: ROW, 'aria-hidden': true },
+        lines.map((line, index) => h('path', { key: index, d: linePath(line), pathLength: 1, 'data-color': lineColor(line.color) })),
+        h('circle', { cx: laneX(lane), cy: MIDDLE, r: 4, 'data-color': lineColor(color) })),
+      // Many labels would leave no room for the title. The details show all of them.
+      h(Labels, { labels: [...labels].sort((a, b) => Boolean(b.current) - Boolean(a.current)).slice(0, 2), color }),
+      labels.length > 2 && h('span', { className: 'shashani-git-quiet', title: labels.map(({ name }) => name).join(', ') }, `+${labels.length - 2}`),
+      h('span', { className: 'shashani-git-title', title }, title),
+      pullRequest && h('span', { className: 'shashani-git-quiet' }, `#${pullRequest.number}`))))
+  }
+
+  function CopyHash({ hash }) {
+    const { copied, onCopy } = ui.useClipboardCopy(hash)
+    const Icon = copied ? ui.IconCheckOutlineRegular : ui.IconCopyOutlineRegular
+    return h('button', { type: 'button', className: 'shashani-git-icon', 'aria-label': copied ? 'Copied' : 'Copy hash', onClick: onCopy }, h(Icon, { key: String(copied), size: 16 }))
+  }
+
+  const Changes = ({ added, deleted, from }) => added === undefined || (from && added + deleted === 0) ? h('span', { className: 'shashani-git-quiet' }, from ? 'renamed' : 'binary')
+    : h('span', { className: 'shashani-git-changes' }, h('span', null, `+${added}`), ' ', h('span', null, `−${deleted}`))
+
+  function Details({ sessionId, hash, commit, row, onSelect, onFile }) {
+    const { title, body, author, date, parents, files } = commit
+    const pullRequest = row?.pullRequest
+    const checks = CHECKS[useOnce(pullRequest && gitUrl(sessionId, 'checks', { number: pullRequest.number }))?.state]
+    const total = key => files.reduce((sum, file) => sum + (file[key] ?? 0), 0)
+    return h('div', { className: 'shashani-git-details' },
+      h('h3', null, row?.title ?? title),
+      h('div', { className: 'shashani-git-fact' }, h(ui.IconUserOutlineRegular, { size: 16, 'aria-label': 'Author' }), author),
+      h('div', { className: 'shashani-git-fact' }, h(ui.IconClockOutlineRegular, { size: 16, 'aria-label': 'Date' }), new Date(date * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })),
+      h('div', { className: 'shashani-git-fact' }, h('code', null, hash), h(CopyHash, { hash })),
+      parents.length > 0 && h('div', { className: 'shashani-git-fact' }, parents.length === 1 ? 'Parent' : 'Parents',
+        parents.map(parent => h('button', { key: parent, type: 'button', className: 'shashani-git-code', 'aria-label': `Show parent ${parent.slice(0, 7)}`, onClick: () => onSelect(parent) }, parent.slice(0, 7)))),
+      row?.labels.length > 0 && h('div', { className: 'shashani-git-fact' }, h(Labels, row)),
+      pullRequest && h('div', { className: 'shashani-git-fact' },
+        h('a', { href: pullRequest.url, target: '_blank', rel: 'noopener noreferrer' }, `Pull request #${pullRequest.number}`),
+        checks && h(Stage, { stage: checks[1] }, checks[0])),
+      body && h('p', null, body),
+      h('div', { className: 'shashani-git-files' },
+        h('div', { className: 'shashani-git-quiet' }, h('span', null, count(files.length, 'file')), files.length > 0 && h(Changes, { added: total('added'), deleted: total('deleted') })),
+        files.map(file => h('button', { key: file.path, type: 'button', 'aria-label': `Show the diff of ${file.path}`, onClick: () => onFile(file) },
+          h('span', { className: 'shashani-git-path', title: file.from ? `${file.from} → ${file.path}` : file.path }, h('bdi', null, file.path)), h(Changes, file)))))
+  }
+
+  const CODE_LABELS = {
+    codeLabel: 'Text', wrapLabel: 'Wrap lines', unwrapLabel: 'Do not wrap lines', copy: 'Copy', copied: 'Copied',
+    window: (shown, total) => `${shown} of ${total} lines`, collapse: 'Show less', collapseAria: 'Show fewer lines',
+    expand: hidden => `Show ${count(hidden, 'more line')}`, expandAria: hidden => `Show ${count(hidden, 'more line')}`,
+  }
+  const NOTHING = {
+    binary: 'This is a binary file.', large: 'This file is too large to show here.',
+    missing: 'This file does not exist in this commit.', unchanged: 'Only the name or the mode of this file changed.',
+  }
+  const MAX_LINES = 1_000
+
+  function FileView({ sessionId, hash, view, file }) {
+    const answer = useOnce(gitUrl(sessionId, view, { commit: hash, path: file.path, ...view === 'diff' && file.from && { from: file.from } }))
+    if (answer === undefined) return h('div', { className: 'shashani-git-note' }, 'Loading…')
+    if (answer?.state === 'diff') return h(ui.DiffBlock, { diffs: answer.hunks.map(hunk => ({ path: file.path, ...hunk })), labels: CODE_LABELS, maxLines: MAX_LINES })
+    if (answer?.state === 'text') {
+      const lines = answer.text.replace(/\n$/, '').split('\n')
+      return h(ui.ReadBlock, { label: file.path, lines: lines.map((text, at) => ({ number: at + 1, text })), totalLines: lines.length, lang: ui.languageForPath(file.path), labels: CODE_LABELS, maxLines: MAX_LINES })
+    }
+    return h('div', { className: 'shashani-git-note' }, NOTHING[answer?.state] ?? 'This file could not be read.')
+  }
+
+  function FilePicker({ files, file, onFile }) {
+    const [isOpen, setOpen] = useState(false)
+    if (files.length === 1) return null
+    return h(ui.Menu, {
+      open: isOpen, onClose: () => setOpen(false), portal: true, selectedId: file.path, maxVisibleRows: 12,
+      items: files.map(({ path }) => ({ id: path, label: path })),
+      onSelect: (path) => {
+        setOpen(false)
+        onFile(files.find(other => other.path === path))
+      },
+      anchor: h('button', { type: 'button', className: 'shashani-git-picker', 'aria-haspopup': 'menu', 'aria-expanded': isOpen, onClick: () => setOpen(!isOpen) },
+        h('span', { className: 'shashani-git-path' }, h('bdi', null, file.path)), h(ui.IconChevronDownOutlineRegular, { size: 14 })),
+    })
+  }
+
+  const VIEWS = [{ value: 'details', label: 'Commit details' }, { value: 'content', label: 'Content' }, { value: 'diff', label: 'Diff' }]
+
+  function CommitPane({ sessionId, hash, row, onSelect, onClose }) {
+    const commit = useOnce(gitUrl(sessionId, 'commit', { commit: hash }))
+    const [view, setView] = useState('details')
+    const [picked, setPicked] = useState()
+    const file = commit?.files.find(({ path }) => path === picked) ?? commit?.files[0]
+    let content
+    if (commit === undefined) content = h('div', { className: 'shashani-git-note' }, 'Loading…')
+    else if (commit === null) content = h('div', { className: 'shashani-git-note' }, 'This commit is not on this computer.')
+    else if (view === 'details') {
+      content = h(Details, { sessionId, hash, commit, row, onSelect, onFile: ({ path }) => {
+        setPicked(path)
+        setView('diff')
+      } })
+    } else if (!file) content = h('div', { className: 'shashani-git-note' }, 'This commit changes no files.')
+    else content = h('div', null, h(FilePicker, { files: commit.files, file, onFile: ({ path }) => setPicked(path) }), h(FileView, { key: `${view} ${file.path}`, sessionId, hash, view, file }))
+    return h('section', { className: 'shashani-git-commit', 'aria-label': 'Commit' },
+      h('header', null,
+        h(ui.SegmentedControl, { id: 'shashani-git', value: view, options: VIEWS, onChange: setView, label: 'Commit' }),
+        h('button', { type: 'button', className: 'shashani-git-icon', 'aria-label': 'Close the commit', onClick: onClose }, h(ui.IconCloseOutlineRegular, { size: 16 }))),
+      h('div', { key: `${view} ${hash} ${commit === undefined}`, id: `shashani-git-${view}-panel`, role: 'tabpanel', 'aria-labelledby': `shashani-git-${view}`, tabIndex: 0, className: 'shashani-git-pane' }, content))
+  }
+
+  const SCOPES = [{ value: 'all', label: 'All branches' }, { value: 'session', label: 'This session' }]
+
+  function GitTab({ sessionId, useSessionStatus, useTabInfo }) {
+    const { visible, navigation } = useTabInfo().tab
+    const [scope, setScope] = useState('all')
+    const [limit, setLimit] = useState(PAGE)
+    const [selected, setSelected] = useState()
+    // A click in the panel opens this tab again with another commit.
+    useEffect(() => { if (navigation.params?.commit) setSelected(navigation.params.commit) }, [navigation.revision])
+    const history = useLive(gitUrl(sessionId, 'history', { limit, ...scope === 'session' && { 'session-only': '' } }), useRunning(useSessionStatus, sessionId), visible)
+    if (!history) return h('div', { className: 'shashani-git-tab' })
+    const { commits, hasMore } = history
+    if (commits.length === 0) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'This folder has no Git history yet.'))
+    return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-split' },
+      h('section', { className: 'shashani-git-history', 'aria-label': 'Graph' },
+        h('header', null, h(ui.SegmentedControl, { id: 'shashani-git-scope', value: scope, options: SCOPES, onChange: setScope, label: 'Branches' })),
+        h('div', { id: `shashani-git-scope-${scope}-panel`, role: 'tabpanel', 'aria-labelledby': `shashani-git-scope-${scope}`, className: 'shashani-git-pane' },
+          h(Graph, { commits, selected, onSelect: setSelected }),
+          hasMore && h(ui.Button, { variant: 'outline', size: 'sm', onClick: () => setLimit(limit + PAGE) }, 'Show more'))),
+      selected && h(CommitPane, { key: selected, sessionId, hash: selected, row: commits.find(({ hash }) => hash === selected), onSelect: setSelected, onClose: () => setSelected(undefined) })))
   }
 
   ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register(
@@ -186,4 +398,5 @@ function addGitPanel(ctx, require, { openWork }) {
     { name: 'conversation.session.panel.section', id: 'shashani-factory.git', order: 50, label: 'Git' },
     GitSection,
   ))
+  ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB }, GitTab))
 }
