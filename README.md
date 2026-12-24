@@ -48,7 +48,7 @@ Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` 
 
 ### Theme
 
-Gives dsh warm cream and dark surfaces with coral accents, in every session and not only in the Factory preset.
+Gives dsh the colors of the Claude desktop app, in every session and not only in the Factory preset.
 
 | Light | Dark |
 |---|---|
