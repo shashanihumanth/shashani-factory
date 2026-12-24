@@ -1,6 +1,7 @@
-/** Recolors dsh's Light and Dark. DESIGN.md explains every color; the tests keep the two equal. */
+/** Recolors dsh's Light and Dark and puts our logo and name on it. DESIGN.md explains every color; the tests keep the two equal. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
+import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
 
 export const name = 'shashani-factory-theme'
 
@@ -107,10 +108,12 @@ export function apply(ctx: Context): void {
   ctx.on('webserver/index-inject', (table) => {
     const canvas = pair('canvas')
     table.push(
-      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: tokens },
+      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: { tokens, brand } },
       // Until its scripts run, dsh paints its own background. `html` outranks the white of its first stylesheet.
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
       { kind: 'style', text: SCOPED_STYLE },
+      { kind: 'style', text: BRAND_STYLE },
+      { kind: 'script', placement: 'body', text: TAB_SCRIPT },
     )
   })
 }

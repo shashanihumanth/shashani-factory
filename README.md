@@ -48,16 +48,17 @@ Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` 
 
 ### Theme
 
-Gives dsh the colors of the Claude desktop app, in every session and not only in the Factory preset.
+Gives dsh the colors of the Claude desktop app, and the Shashani Factory logo and name, in every session and not only in the Factory preset.
 
 | Light | Dark |
 |---|---|
 | ![A dsh chat with the theme in light mode](docs/images/theme-light.png) | ![A dsh chat with the theme in dark mode](docs/images/theme-dark.png) |
 
 - Light, Dark and System in **Settings → General** keep working.
-- It changes only colors. Fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
+- The logo and name replace those of dsh in the sidebar and the browser tab. The logo floats and blinks, and stays still if your system asks for reduced motion. The home screen and the installed app keep the logo of dsh.
+- Everything else it changes is color. Fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
 - It needs the **Shashani Factory** component of the bundle, so keep that one on too.
-- To get the colors of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
+- To get the colors, logo and name of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
 - [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.
 
 ### Web search
@@ -124,7 +125,7 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors while the Theme component is on. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
+dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, logo and name while the Theme component is on. The artwork is in `src/brand.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
 
 `pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 

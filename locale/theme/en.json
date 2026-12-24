@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Theme",
-    "description": "Gives dsh the colors of the Claude desktop app, in every session. Light, Dark and System in Settings keep working. It needs the Shashani Factory component on. After you switch this on or off, refresh the page."
+    "description": "Gives dsh the colors of the Claude desktop app, and the Shashani Factory logo and name in the sidebar and browser tab, in every session. Light, Dark and System in Settings keep working. It needs the Shashani Factory component on. After you switch this on or off, refresh the page."
   }
 }
