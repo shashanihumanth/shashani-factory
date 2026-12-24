@@ -2,7 +2,7 @@ This skill has its own branches. These rules replace the normal delivery of chan
 
 **Branches.** Fetch, then call enter_worktree for the integration branch, starting from the default branch. Tell each implementer to call enter_worktree with its ticket's name and `from` set to the integration branch. Their worktrees are then inside yours.
 
-**Implementers.** Give each one the ticket, the spec, the integration branch, and these two files to read first: `{{extras}}/tickets.md` and `{{extras}}/screenshots.md`. They keep their ticket up to date, run the project's full checks before they report, and never push to the default branch.
+**Implementers.** Give each one the ticket, the spec, the integration branch, and these two files to read first: `{{extras}}/tickets.md` and `{{extras}}/screenshots.md`. They keep their ticket up to date, run the project's full checks before they report, and never push to the default branch. When one stops with a rate limit error, send it a message to go on, and run fewer at the same time.
 
 **CI.** Push the integration branch after every merge, so CI runs on the draft pull request. Watch it with `gh pr checks <number> --watch` as a background job. When it is red, have it fixed before you start new tickets. If GitHub cannot run CI, run the full checks locally after every merge instead, and say so in the pull request.
 

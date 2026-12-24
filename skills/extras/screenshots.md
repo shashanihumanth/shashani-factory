@@ -1,6 +1,6 @@
 Screenshots are the evidence for a change that a user can see. Other changes use test results or command output instead.
 
-- Capture before you edit, and again when the work is done, with the same page, state and window size. Use the browser tools the project has, otherwise `npx playwright screenshot --viewport-size=1280,800 <url> <file>`. If the "before" is missing, run the base branch in its own worktree to get it.
+- Capture before you edit, and again when the work is done, both into one temporary folder outside the repository, never into the user's checkout. Use the same page, state and window size. Take them with the browser tools the project has, otherwise `npx playwright screenshot --viewport-size=1280,800 <url> <file>`. If the "before" is missing, run the base branch in its own worktree to get it.
 - Open every image before you use it, and check that it shows the change and no private data.
 - Show them in this table. Give a new screen "New" under Before. Add Mobile columns only when the layout changes on small screens.
 
@@ -12,6 +12,13 @@ Screenshots are the evidence for a change that a user can see. Other changes use
 
 - **A ticket comment** shows the final state of that ticket.
 - **A pull request** has at most 5 rows: the screens that matter most to a reviewer, in their final state. Leave out duplicates, small variations and work in progress, and link the tickets for the rest.
-- On GitHub, keep the files in a temporary folder outside the repository. Pass each one with `--attach <file>` to `gh pr create`, `gh pr edit`, `gh issue comment` or `gh pr comment`, next to `--body-file`: gh uploads them and replaces the names in the table. If gh does not know `--attach`, ask the user to update it.
+- On GitHub, gh uploads the images and puts their links into the table, but only when the text file is in the same folder as the images. Put it into that temporary folder:
+
+```sh
+dir=$(mktemp -d)   # holds settings-before.png, settings-after.png and body.md with the table
+gh issue comment <number> --body-file "$dir/body.md" --attach "$dir/settings-before.png" --attach "$dir/settings-after.png"
+```
+
+  `gh pr create`, `gh pr edit` and `gh pr comment` work the same way. Read the posted text afterwards: every image in the table must be an `https://` link. If gh does not know `--attach`, ask the user to update it.
 - In local tickets, save the files in `screenshots/` beside the `issues/` folder and link them with relative paths.
 - Delete the files you do not use. When the app cannot run here, say why in place of the table.
