@@ -46,6 +46,19 @@ The skill files stay unchanged. When one of these skills is loaded, the agent ge
 
 Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` version with `--attach`.
 
+### Theme
+
+Gives dsh warm cream and dark surfaces with coral accents, in every session and not only in the Factory preset.
+
+| Light | Dark |
+|---|---|
+| ![A dsh chat with the theme in light mode](docs/images/theme-light.png) | ![A dsh chat with the theme in dark mode](docs/images/theme-dark.png) |
+
+- Light, Dark and System in **Settings → General** keep working.
+- It changes only colors. Fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
+- To get the colors of dsh back, switch the component off. Refresh the page after you switch it on or off.
+- [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.
+
 ### Web search
 
 The `web_search` tool uses your own [SearXNG](https://docs.searxng.org/) instance instead of the DeepSeek search API, for every model and subagent. It needs no API key. Web fetch still uses the direct fetch built into dsh.
@@ -109,6 +122,8 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 2. Add its texts in `locale/example/en.json` and its icon in `icons/example.svg`.
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
+
+dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors while the Theme component is on. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
 
 `pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 

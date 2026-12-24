@@ -47,10 +47,12 @@ jobs:
           # Off by default in dsh. The delivery rules of the preset need its worktree tools.
           dsh plugin --profile web add "@deepseek-ai/dsh-experimental-forge-bundle@$(dsh --version)"
           dsh --profile web --dump-config | grep '^# == shashani-factory$'
-          printf -- '- insert:\n    - id: preset-health\n      name: %s\n' "$PWD/tests/preset-health.mjs" > preset-health.yml
+          # Inside the checkout, dsh would take it for a second copy of the plugin and its browser half.
+          cp tests/preset-health.mjs "$RUNNER_TEMP"
+          printf -- '- insert:\n    - id: preset-health\n      name: %s\n' "$RUNNER_TEMP/preset-health.mjs" > preset-health.yml
           timeout 90 dsh web --patch preset-health.yml --no-open > web.log 2>&1 &
           # dsh prints components that did not activate, then its address.
-          timeout 60 sh -c 'until grep -q "^dsh web: http" web.log; do sleep 1; done'
+          timeout 60 sh -c 'until grep -q "^dsh web: http" web.log; do sleep 1; done' || { cat web.log; exit 1; }
           # Not `! grep`, whose failure does not stop the step.
           if grep -A 2 'shashani-factory' web.log; then exit 1; fi
           timeout 30 sh -c 'until grep "^preset-health: " web.log; do sleep 1; done'

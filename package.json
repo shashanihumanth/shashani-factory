@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
@@ -29,6 +29,7 @@
     },
     "./agent-preset/locale/*.json": "./locale/agent-preset/*.json",
     "./agent-preset/icon": "./icons/agent-preset.svg",
+    "./client": "./client.js",
     "./delivery": {
       "types": "./lib/delivery.d.ts",
       "default": "./lib/delivery.js"
@@ -45,6 +46,12 @@
       "types": "./lib/skill-reminder.d.ts",
       "default": "./lib/skill-reminder.js"
     },
+    "./theme": {
+      "types": "./lib/theme.d.ts",
+      "default": "./lib/theme.js"
+    },
+    "./theme/locale/*.json": "./locale/theme/*.json",
+    "./theme/icon": "./icons/theme.svg",
     "./web-search": {
       "types": "./lib/web-search.d.ts",
       "default": "./lib/web-search.js"
@@ -57,6 +64,7 @@
   },
   "files": [
     "lib",
+    "client.js",
     "locale",
     "docs",
     "icons",
@@ -76,6 +84,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
     }
   },
   "dependencies": {
@@ -92,7 +107,9 @@
     "@deepseek-ai/cordis-plugin-loader": "~1.2.1",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
     "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-client-ui-theme": "0.3.0-rc.5",
     "@deepseek-ai/dsh-experimental-worktree": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.5",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
     "@deepseek-ai/dsh-sandbox": "0.3.0-rc.5",
     "@deepseek-ai/dsh-sandbox-policy": "0.3.0-rc.5",
