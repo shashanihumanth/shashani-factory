@@ -44,8 +44,8 @@ interface Worktree {
 
 const POLL_MS = 15_000
 const MAX_WAIT_MS = 30 * 60_000
-/** How long GitHub may take to list the first check after a push. */
-const FIRST_CHECK_MS = 60_000
+/** How long GitHub may take to list the first workflow run after a push. */
+const FIRST_RUN_MS = 60_000
 const PULL_REQUEST_FIELDS = 'number,url,state,isDraft,isCrossRepository,headRefOid,baseRefName,mergeable'
 // GitHub's wording when an account is out of Actions minutes or has a billing problem.
 const NEVER_STARTED = /was not started because/
@@ -142,7 +142,8 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
 
       const summary = await readChecks(pullRequest)
       const waited = options.now() - start
-      if (summary.state === 'passed') return pullRequest
+      // Another service can report before GitHub has listed the workflow runs.
+      if (summary.state === 'passed' && (summary.hasRuns || waited >= FIRST_RUN_MS)) return pullRequest
       if (summary.state === 'failed') {
         if (!await neverStarted(pullRequest, summary)) {
           throw new CannotFinishError(`CI failed on ${url}:\n${list(summary.items)}\nRead the log of a failed run with \`gh run view <run id> --log-failed\`.`)
@@ -150,7 +151,7 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
         if (withoutCi) return pullRequest
         throw new CannotFinishError(`GitHub did not start CI on ${url}, because the account is out of Actions minutes or has a billing problem. The code did not fail, so there is nothing to fix. ${ASK_WITHOUT_CI}`)
       }
-      if (summary.state === 'none' && waited >= FIRST_CHECK_MS) {
+      if (summary.state === 'none' && waited >= FIRST_RUN_MS) {
         if (withoutCi) return pullRequest
         throw new CannotFinishError(`No CI ran on ${url}. If the repository can have CI, add it. Otherwise: ${ASK_WITHOUT_CI}`)
       }
@@ -159,13 +160,13 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
     }
   }
 
-  async function readChecks({ url }: PullRequest): Promise<CheckSummary> {
+  async function readChecks({ url }: PullRequest): Promise<CheckSummary & { hasRuns: boolean }> {
     const { exitCode, stdout, stderr } = await attempt(top, 'gh', 'pr', 'checks', url, '--json', 'name,bucket,link')
     if (exitCode !== 0 && !stderr.includes('no checks reported')) throw new CannotFinishError(`Could not read the checks of ${url}: ${stderr.trim()}`)
     const checks = exitCode === 0 ? JSON.parse(stdout) as Check[] : []
     const repository = url.replace(/\/pull\/\d+$/, '')
-    const runs = await command(top, 'gh', 'run', 'list', '--repo', repository, '--commit', head, '--limit', '100', '--json', 'workflowDatabaseId,workflowName,event,status,conclusion,createdAt,url')
-    return summarizeChecks(checks, JSON.parse(runs) as WorkflowRun[])
+    const runs = JSON.parse(await command(top, 'gh', 'run', 'list', '--repo', repository, '--commit', head, '--limit', '100', '--json', 'workflowDatabaseId,workflowName,event,status,conclusion,createdAt,url')) as WorkflowRun[]
+    return { ...summarizeChecks(checks, runs), hasRuns: runs.length > 0 }
   }
 
   async function neverStarted({ url }: PullRequest, { items }: CheckSummary): Promise<boolean> {

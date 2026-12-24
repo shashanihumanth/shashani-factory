@@ -43,10 +43,14 @@ function repository({ hosted = false } = {}) {
   return { main, worktree, remote: path.join(folder, 'remote.git') }
 }
 
+const workflowRun = (conclusion: string): object => ({ workflowDatabaseId: 1, workflowName: 'CI', event: 'pull_request', status: 'completed', conclusion, createdAt: '2026-01-01T00:00:00Z', url: 'https://github.com/o/r/actions/runs/1' })
+
 interface GitHub {
   pullRequest?: Record<string, unknown>
   /** What `gh pr checks` lists on each call. The last entry repeats. */
   checks?: { name: string, bucket: string, link: string }[][]
+  /** What `gh run list` lists on each call. The last entry repeats. */
+  runs?: object[][]
   annotations?: string
   /** Another pull request is merged just before this one. */
   conflictsAtMerge?: boolean
@@ -67,7 +71,10 @@ function finish(repo: { main: string, worktree: string, remote: string }, github
       const current = checks.length > 1 ? checks.shift()! : checks[0]!
       return current.length > 0 ? reply(current) : { stdout: '', stderr: "no checks reported on the 'feature' branch", exitCode: 1 }
     }
-    if (args[0] === 'run') return reply([])
+    if (args[0] === 'run') {
+      const runs = github.runs ?? [[workflowRun('success')]]
+      return reply(runs.length > 1 ? runs.shift() : runs[0])
+    }
     if (args.some(arg => arg.endsWith('/annotations'))) return reply(github.annotations ?? '')
     if (args.includes('repos/o/r/pulls/1/merge')) {
       if (github.conflictsAtMerge) {
@@ -122,6 +129,16 @@ test('never merges on failed CI, even when told that CI is not needed', async ()
     await refuses(run.result, /CI failed/)
     assert.ok(!run.isMerged() && existsSync(repo.worktree))
   }
+})
+
+test('does not take the early check of another service for CI', async () => {
+  const checks = [[{ name: 'preview', bucket: 'pass', link: 'https://example.com' }]]
+  const early = finish(repository({ hosted: true }), { checks, runs: [[], [workflowRun('failure')]] })
+  await refuses(early.result, /CI failed/)
+  assert.ok(!early.isMerged())
+  const external = finish(repository({ hosted: true }), { checks, runs: [[]] })
+  await external.result
+  assert.equal(external.waited(), 60_000)
 })
 
 test('merges without CI only when the user agreed', async () => {
