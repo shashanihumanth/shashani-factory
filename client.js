@@ -75,7 +75,7 @@ window.__ModuleLoader__.load({
  * the graph and one commit. src/git-panel.ts serves the data and the style.
  */
 function addGitPanel(ctx, require, { path: gitPath }) {
-  const { createElement: h, useEffect, useRef, useState } = require('react')
+  const { createElement: h, useEffect, useReducer, useRef, useState } = require('react')
   const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
   const REFRESH_MS = 10_000
   // dsh folds a list after five rows, and only when that hides at least two.
@@ -111,6 +111,34 @@ function addGitPanel(ctx, require, { path: gitPath }) {
       return () => { openGraph = undefined }
     })
   })
+
+  /** What the button of a stuck branch does, and the request it writes. The user reads and sends it. */
+  const REQUESTS = {
+    failed: ['fix CI', (name, pr) => `CI failed on ${pr} of the branch ${name}. Find the cause, fix it on that branch and push.`],
+    conflict: ['resolve the conflict', (name, pr) => `The branch ${name} of ${pr} conflicts with the branch it goes into. Merge that branch into it, resolve the conflicts and push.`],
+    cleanup: ['clean up', (name, pr) => `The branch ${name}${pr ? ` of ${pr}` : ''} is merged. Remove its worktree and delete the branch. If it holds work that is not merged, stop and tell me.`],
+  }
+
+  /** Set while dsh has a message box. */
+  let message
+  ctx.inject(['sessions', 'conversation'], scope => scope.effect(() => {
+    message = {
+      // Only the Factory preset has the persona.
+      agentName: sessionId => scope.sessions.binding(sessionId)?.session.projections.faceOf('agentPreset').getSnapshot() === 'factory' ? 'Veda' : 'the agent',
+      write: (sessionId, prompt) => {
+        const binding = scope.sessions.binding(sessionId)
+        if (!binding) return
+        const input = scope.conversation.input.for(binding.ctx)
+        // A second click must not write it twice. Text that is already there stays.
+        const isWritten = input.state.getSnapshot().draft.includes(prompt)
+        if (!isWritten && scope.conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists: 'append' }) === 'blocked') {
+          input.notify('error', 'The message box is busy. Try again in a moment.')
+        }
+        input.focus()
+      },
+    }
+    return () => { message = undefined }
+  }))
 
   /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. */
   function useLive(url, running, isVisible = true) {
@@ -161,7 +189,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   }
 
   /** One line of the panel. dsh styles it by these attributes. */
-  function Row({ at, icon, name, detail, url, onOpen, trailing, ...attributes }) {
+  function Row({ at, icon, name, detail, url, onOpen, trailing, ask, ...attributes }) {
     const body = { 'data-row-part': 'body' }
     const label = detail ? `${name}, ${detail}` : name
     const action = onOpen ? { ...body, type: 'button', 'aria-label': label, onClick: onOpen }
@@ -171,7 +199,38 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         h(action ? 'button' : 'span', action || body,
           icon && h('span', { 'data-row-part': 'icon', 'aria-hidden': true }, icon),
           h('span', { 'data-row-part': 'content' }, name))),
-      trailing)
+      trailing,
+      ask && h('span', { 'data-row-part': 'menu' }, h(ui.Tooltip, { label: ask.label, side: 'left' },
+        h('button', { type: 'button', 'aria-label': `${ask.label}: ${name}`, onClick: ask.onClick }, h(ui.IconNewChatOutlineRegular, { size: 16 })))))
+  }
+
+  /** Rows that unfold when they are added later and fold before they are gone. */
+  function Rows({ rows, start = 0 }) {
+    const drawn = useRef()
+    const added = useRef(new Set())
+    const [, redraw] = useReducer(times => times + 1, 0)
+    const keys = new Set(rows.map(({ key }) => key))
+    const list = [...rows]
+    if (drawn.current) {
+      const known = new Set(drawn.current.map(({ key }) => key))
+      for (const key of keys) if (!known.has(key)) added.current.add(key)
+      // Without motion there is no end of it to wait for.
+      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+        drawn.current.forEach((row, at, all) => {
+          if (!keys.has(row.key)) list.splice(list.findIndex(({ key }) => key === all[at - 1]?.key) + 1, 0, { ...row, isLeaving: true })
+        })
+      }
+    }
+    useEffect(() => { drawn.current = list })
+    return list.map(({ key, isLeaving, ...row }, at) => h(Row, {
+      ...row, key, at: start + at, 'data-motion': isLeaving ? 'fold' : added.current.has(key) ? 'unfold' : undefined, inert: isLeaving,
+      onAnimationEnd: isLeaving && (({ target, currentTarget }) => {
+        if (target !== currentTarget) return
+        added.current.delete(key)
+        drawn.current = drawn.current.filter(other => other.key !== key)
+        redraw()
+      }),
+    }))
   }
 
   function Stage({ stage, children, ...attributes }) {
@@ -183,14 +242,14 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   const commitIcon = h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor' },
     h('circle', { cx: 8, cy: 8, r: 2.5 }), h('path', { d: 'M8 1.5v4M8 10.5v4' }))
 
-  function branchRows({ name, stage, files, current, pullRequest, tickets, merged }, isTicket) {
+  function branchRows({ name, stage, files, current, pullRequest, tickets, merged }, askFor, isTicket) {
     const detail = [STAGES[stage][0], files > 0 && count(files, 'uncommitted file'), pullRequest && `pull request #${pullRequest.number}`, current && 'this session'].filter(Boolean).join(', ')
     return [
       { key: name, name, detail, url: pullRequest?.url, icon: h(ui.IconBranchOutlineRegular, { size: 16 }),
         // A new key draws the stage again, which plays its motion once.
         trailing: h(Stage, { key: stage, stage, 'data-row-part': 'trailing' }, stage === 'working' && files > 0 ? count(files, 'file') : STAGES[stage][0]),
-        ...isTicket && { 'data-ticket': '' }, ...current && { 'aria-current': 'true' } },
-      ...tickets.flatMap(ticket => branchRows(ticket, true)),
+        ask: askFor(stage, name, pullRequest), ...isTicket && { 'data-ticket': '' }, ...current && { 'aria-current': 'true' } },
+      ...tickets.flatMap(ticket => branchRows(ticket, askFor, true)),
       ...merged > 0 ? [{ key: `${name} merged`, name: `${count(merged, 'ticket')} merged`, icon: h(ui.IconCheckOutlineRegular, { size: 16 }), 'data-ticket': '' }] : [],
     ]
   }
@@ -209,21 +268,31 @@ function addGitPanel(ctx, require, { path: gitPath }) {
       dismissOverlay()
       openGraph(commit)
     })
+    const askFor = (stage, name, pullRequest) => {
+      const [action, request] = REQUESTS[stage] ?? []
+      return message && action && {
+        label: `Ask ${message.agentName(sessionId)} to ${action}`,
+        onClick: () => {
+          dismissOverlay()
+          message.write(sessionId, request(name, pullRequest && `pull request #${pullRequest.number} (${pullRequest.url})`))
+        },
+      }
+    }
     const isLong = branches.length > SHOWN + 1
-    const rows = (isLong && !unfolded.branches ? branches.slice(0, SHOWN) : branches).flatMap(branch => branchRows(branch, false))
+    const rows = (isLong && !unfolded.branches ? branches.slice(0, SHOWN) : branches).flatMap(branch => branchRows(branch, askFor))
     return h('div', { className: 'shashani-git' },
-      rows.map((row, at) => h(Row, { ...row, at })),
+      h(Rows, { rows }),
       rows.length === 0 && h('div', { className: 'shashani-git-note' }, 'No open work'),
       isLong && fold('branches', unfolded.branches ? 'Show less' : `${branches.length - SHOWN} more`),
       kept.length > 0 && fold('kept', `Kept: ${kept.length} research or prototype`),
-      unfolded.kept && kept.map(name => h(Row, { key: `kept ${name}`, name, icon: h(ui.IconBranchOutlineRegular, { size: 16 }) })),
+      h(Rows, { rows: unfolded.kept ? kept.map(name => ({ key: name, name, icon: h(ui.IconBranchOutlineRegular, { size: 16 }) })) : [] }),
       offline && h('div', { className: 'shashani-git-note' }, 'No answer from GitHub, so pull requests and CI are missing'),
       h('div', { className: 'shashani-git-note' }, 'Recent commits'),
-      recent.map(({ hash, title, pullRequest }, at) => h(Row, {
-        key: hash, at: rows.length + at, name: title, icon: commitIcon, url: pullRequest?.url, onOpen: show && (() => show(hash)),
+      h(Rows, { start: rows.length, rows: recent.map(({ hash, title, pullRequest }) => ({
+        key: hash, name: title, icon: commitIcon, url: pullRequest?.url, onOpen: show && (() => show(hash)),
         detail: pullRequest && `pull request #${pullRequest.number}`,
         trailing: pullRequest && h('span', { 'data-row-part': 'trailing' }, `#${pullRequest.number}`),
-      })),
+      })) }),
       show && h(Row, { at: rows.length + recent.length, name: 'Show the graph', icon: h(ui.IconBranchOutlineRegular, { size: 16 }), onOpen: () => show() }))
   }
 

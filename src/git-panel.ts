@@ -26,6 +26,8 @@ const LANES = ['link', 'state-success-primary', 'state-warn-primary', 'state-don
 export const GIT_PANEL_STYLE = [
   '.shashani-git [data-ticket]{padding-inline-start:30px}',
   '.shashani-git [aria-current]{background:var(--dsw-alias-interactive-bg-hover)}',
+  // dsh hides row actions until hover. A stuck branch shows what can be done about it.
+  '.shashani-git [data-session-panel-row]>[data-row-part=menu]{opacity:1}',
   '.shashani-git-tab [data-stage]{display:inline-flex;align-items:center}',
   ':is(.shashani-git,.shashani-git-tab) [data-stage]{gap:5px;font-size:12px;white-space:nowrap;color:var(--dsw-alias-label-tertiary)}',
   ':is(.shashani-git,.shashani-git-tab) [data-stage] svg{width:14px;height:14px}',
@@ -83,6 +85,8 @@ export const GIT_PANEL_STYLE = [
   // The dot is drawn in steps, because smooth motion costs about twice the CPU.
   '@media (prefers-reduced-motion:no-preference){',
   '.shashani-git [data-session-panel-row]{animation:shashani-git-rise .3s cubic-bezier(.2,.8,.2,1) calc(min(var(--at,0),6)*30ms) backwards}',
+  '.shashani-git [data-motion]{overflow:hidden;animation:shashani-git-unfold .24s cubic-bezier(.2,.8,.2,1)}',
+  '.shashani-git [data-motion=fold]{animation:shashani-git-fold .2s ease-in forwards}',
   '.shashani-git [data-stage]{animation:shashani-git-rise .22s ease-out}',
   '.shashani-git-graph>[data-enter]{animation:shashani-git-rise .3s cubic-bezier(.2,.8,.2,1) calc(var(--at)*15ms) backwards}',
   '.shashani-git-graph>[data-enter] path{stroke-dasharray:1;animation:shashani-git-draw .4s ease-out calc(var(--at)*15ms) backwards}',
@@ -90,6 +94,8 @@ export const GIT_PANEL_STYLE = [
   ':is(.shashani-git-commit .shashani-git-pane,.shashani-git-icon svg){animation:shashani-git-rise .22s ease-out}',
   '.shashani-git-dot{animation:shashani-git-wait 2s steps(6) infinite}}',
   '@keyframes shashani-git-rise{from{opacity:0;transform:translateY(5px)}}',
+  '@keyframes shashani-git-unfold{from{height:0;min-height:0;opacity:0}to{height:28px;min-height:0}}',
+  '@keyframes shashani-git-fold{from{height:28px;min-height:0}to{height:0;min-height:0;opacity:0}}',
   '@keyframes shashani-git-draw{from{stroke-dashoffset:1}}',
   '@keyframes shashani-git-pop{from{transform:scale(0)}}',
   '@keyframes shashani-git-wait{0%,100%{opacity:1}50%{opacity:.25}}',
