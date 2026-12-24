@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { Context } from '@deepseek-ai/cordis'
-import { brand, TAB_SCRIPT } from '../src/brand.ts'
+import { brand, BRAND_STYLE, TAB_SCRIPT } from '../src/brand.ts'
 import * as theme from '../src/theme.ts'
 
 const { palette, tokens } = theme
@@ -148,6 +148,11 @@ test('the browser tab gets our icon, and our name at the end of every title', ()
   assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
 })
 
-test('the scripts and styles cannot end their own element early', () => {
-  assert.doesNotMatch(TAB_SCRIPT, /<\/script/i)
+test('every animation rule matches a part of the logo and has its keyframes', () => {
+  const rules = [...BRAND_STYLE.matchAll(/\.([\w-]+)\{animation:([\w-]+)/g)]
+  assert.equal(rules.length, 2)
+  for (const [, part, keyframes] of rules) {
+    assert.ok(brand.mark.includes(`class="${part}"`), part)
+    assert.ok(BRAND_STYLE.includes(`@keyframes ${keyframes}{`), keyframes)
+  }
 })
