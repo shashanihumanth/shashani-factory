@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
@@ -36,6 +36,10 @@
     "./persona": {
       "types": "./lib/persona.d.ts",
       "default": "./lib/persona.js"
+    },
+    "./skill-extras": {
+      "types": "./lib/skill-extras.d.ts",
+      "default": "./lib/skill-extras.js"
     },
     "./skill-reminder": {
       "types": "./lib/skill-reminder.d.ts",
@@ -92,6 +96,7 @@
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
     "@deepseek-ai/dsh-sandbox": "0.3.0-rc.5",
     "@deepseek-ai/dsh-sandbox-policy": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-skill": "0.3.0-rc.5",
     "@deepseek-ai/dsh-skill-filesystem": "0.3.0-rc.5",
     "@deepseek-ai/dsh-subprocess": "0.3.0-rc.5",
     "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.5",

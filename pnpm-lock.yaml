@@ -213,6 +213,9 @@ importers:
       '@deepseek-ai/dsh-sandbox-policy':
         specifier: 0.3.0-rc.5
         version: 0.3.0-rc.5(fb28051b3005c9f040062249eead8c13)
+      '@deepseek-ai/dsh-skill':
+        specifier: 0.3.0-rc.5
+        version: 0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-scope@0.3.0-rc.5(@deepseek-ai/cordis@4.2.1))
       '@deepseek-ai/dsh-skill-filesystem':
         specifier: 0.3.0-rc.5
         version: 0.3.0-rc.5(5a4176638fbeabc270472fc127758355)
