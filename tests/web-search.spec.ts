@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
@@ -86,9 +87,20 @@ test('searches for words that SearXNG would read as commands', async (t) => {
   )
 })
 
-test('tells no results apart from every engine failing', async (t) => {
+test('the patch selects the provider that the component registers', async (t) => {
+  const { ctx } = await setup(t)
+  const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+  assert.equal(/^ +searchProvider: (.+)$/m.exec(patch)?.[1], ctx.web.listProviders().search[0]?.id)
+})
+
+test('tells no results apart from some or every engine failing', async (t) => {
+  const none = await setup(t, { body: { results: [], unresponsive_engines: [] } })
+  assert.deepEqual(await none.ctx.web.search({ query: 'x' }), { sources: [], truncated: false })
+
   const partial = await setup(t, { body: { results: [], unresponsive_engines: [['alpha', 'timeout']] } })
-  assert.deepEqual(await partial.ctx.web.search({ query: 'x' }), { sources: [], truncated: false })
+  const { content, sources } = await partial.ctx.web.search({ query: 'x' })
+  assert.match(content ?? '', /alpha \(timeout\)/)
+  assert.deepEqual(sources, [])
 
   const total = await setup(t, { body: { results: [], unresponsive_engines: [['alpha', 'timeout'], ['beta', 'CAPTCHA']] } })
   await assert.rejects(total.ctx.web.search({ query: 'x' }), {

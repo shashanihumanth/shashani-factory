@@ -50,13 +50,15 @@ export function apply(ctx: Context, { baseURL }: Config): void {
       const params = new URLSearchParams({ q: query.replace(COMMAND_PREFIX, ''), categories: 'general', format: 'json' })
       const { results, unresponsive_engines: failures = [] } = await getJson<SearchResponse>(base, `search?${params}`, 'results', signal)
       if (results.length === 0 && failures.length > 0) {
+        const reasons = failures.map(([engine, reason]) => `${engine} (${reason})`).join(', ')
         const { engines } = await getJson<InstanceConfig>(base, 'config', 'engines', signal)
         const failed = new Set(failures.map(([engine]) => engine))
         const searched = engines.filter(engine => engine.enabled && engine.categories.includes('general'))
         if (searched.every(engine => failed.has(engine.name))) {
-          const reasons = failures.map(([engine, reason]) => `${engine} (${reason})`).join(', ')
           throw new WebError(`Every SearXNG search engine failed: ${reasons}. Try again later.`, 'WEB_PROVIDER_ERROR')
         }
+        // Not an error: dsh would drop the results of the other queries in the same call.
+        return { content: `No results, but some search engines failed: ${reasons}. Matching pages may exist.`, sources: [], truncated: false }
       }
       // SearXNG groups results by kind, so without sorting the dsh result limit can cut the best ones.
       const ranked = results.toSorted((a, b) => (b.score ?? 0) - (a.score ?? 0))
