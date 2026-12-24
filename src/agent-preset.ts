@@ -1,4 +1,5 @@
 /** Registers the Factory agent preset: the plugins of dsh's Standard preset plus our own. */
+import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
@@ -6,6 +7,7 @@ import type { PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
 export const name = 'shashani-factory-agent-preset'
 export const inject = ['agentPresets', 'loader']
 
+const SKILLS_DIR = fileURLToPath(new URL('../skills/mattpocock', import.meta.url))
 const BASE_ROW = 'preset-standard'
 
 export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, void, void> {
@@ -23,6 +25,13 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
     plugins: [
       ...structuredClone(base.plugins),
       { id: 'factory-persona', name: 'shashani-factory/persona' },
+      {
+        id: 'factory-skills',
+        name: '@deepseek-ai/dsh-skill-filesystem',
+        // Standard's own row still provides the user's and the project's skills.
+        config: { providerName: 'shashani-factory', includeDefaultRoots: false, customSkillDirs: [SKILLS_DIR], watch: false },
+      },
+      { id: 'factory-skill-reminder', name: 'shashani-factory/skill-reminder' },
     ],
   })
 }
