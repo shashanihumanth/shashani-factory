@@ -35,6 +35,11 @@ const luminance = (hex: string): number => {
   })
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
+/** The color you see when a see-through black or white lies on a solid color. */
+const over = (overlay: string, base: string): string => {
+  const [, channel, percent] = /^rgb\((\d+) .* (\d+)%\)$/.exec(overlay)!.map(Number)
+  return `#${[1, 3, 5].map(at => Math.round(Number.parseInt(base.slice(at, at + 2), 16) * (1 - percent! / 100) + channel! * percent! / 100).toString(16).padStart(2, '0')).join('')}`
+}
 const contrast = (one: string, two: string): number => {
   const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b)
   return (light! + 0.05) / (dark! + 0.05)
@@ -47,6 +52,7 @@ const readable: [text: string, on: string[]][] = [
   ['ink', ['selected']],
   ['secondary', ['selected']],
   ['on-solid', ['solid', 'solid-hover', 'contrast', 'coral-text', 'red']],
+  ['coral', ['badge']],
   ['green', ['green-tint', 'green-gutter']],
   ['red', ['red-tint', 'red-gutter']],
   ['warning', ['warning-tint']],
@@ -61,6 +67,10 @@ for (const mode of ['light', 'dark'] as const) {
         const ratio = contrast(palette[text]![mode], palette[surface]![mode])
         assert.ok(ratio >= 4.5, `${text} on ${surface} is ${ratio.toFixed(2)}`)
       }
+    }
+    for (const surface of ['canvas', 'sidebar', 'raised']) {
+      const hovered = over(palette.hover![mode], palette[surface]![mode])
+      for (const text of texts) assert.ok(contrast(palette[text]![mode], hovered) >= 4.5, `${text} on hovered ${surface}`)
     }
     for (const text of texts) assert.ok(contrast(palette[text]![mode], palette.selected![mode]) >= 3, `${text} on selected`)
     // Icons need 3. The send arrow and the knob of a switch are white.
@@ -93,6 +103,11 @@ test('the page gets the colors while the component is on, and none after it is s
   ctx.emit('webserver/index-inject', table, {} as never)
   assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style'])
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
+  assert.equal(table[2].text, [
+    '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
+    '[role=switch][aria-checked=true]{--dsw-alias-brand-primary:light-dark(#2a7cdf,#2a7cdf);--dsw-alias-label-primary-foreground:light-dark(#ffffff,#ffffff)}',
+    '[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:light-dark(#e1e1e1,#454545)}',
+  ].join(''))
   assert.deepEqual(runClient(table[0].value), [['shashani-factory/theme', tokens]])
 
   await fiber.dispose()

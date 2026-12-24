@@ -56,7 +56,8 @@ Gives dsh the colors of the Claude desktop app, in every session and not only in
 
 - Light, Dark and System in **Settings → General** keep working.
 - It changes only colors. Fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
-- To get the colors of dsh back, switch the component off. Refresh the page after you switch it on or off.
+- It needs the **Shashani Factory** component of the bundle, so keep that one on too.
+- To get the colors of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
 - [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.
 
 ### Web search

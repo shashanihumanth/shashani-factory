@@ -8,7 +8,7 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 2. **Coral is rare.** It marks the send button and work in progress. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
-5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.3 on a white `canvas`, so text uses `coral-text`. The one exception is `selected`: the app keeps it light in dark mode, so only `ink` and `secondary` reach 4.5 there and all other text at least 3.
+5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.2 on a white `canvas`, so text uses `coral-text`. There are two exceptions. The label of the merge button in light mode reaches 3.6, because dsh shares its color with the send button. And on `selected`, which the app keeps light in dark mode, only `ink` and `secondary` reach 4.5 and all other text at least 3.
 6. **Our own interface uses the tokens of dsh**, such as `var(--dsw-alias-label-primary)`, and never a color value. It then follows the mode, and still works when the theme is off.
 
 ## Colors
@@ -65,9 +65,9 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 | `line-thin` | `rgb(0 0 0 / 12%)` | `rgb(255 255 255 / 6%)` | Borders that are thinner in dark mode | app | derived |
 | `line-strong` | `rgb(0 0 0 / 13%)` | `rgb(255 255 255 / 16%)` | Outline of the message box, controls and raised surfaces | app | app |
 | `skeleton` | `rgb(0 0 0 / 5%)` | `rgb(255 255 255 / 8%)` | Loading placeholders | derived | derived |
-| `hover` | `rgb(0 0 0 / 10%)` | `rgb(255 255 255 / 15%)` | Hover. dsh also marks the selected row with it, so on `sidebar` it gives `selected` | app | app |
-| `active` | `rgb(0 0 0 / 14%)` | `rgb(255 255 255 / 19%)` | Pressed | derived | derived |
-| `hover-strong` | `rgb(0 0 0 / 18%)` | `rgb(255 255 255 / 24%)` | Hover on an active control | derived | derived |
+| `hover` | `rgb(0 0 0 / 5%)` | `rgb(255 255 255 / 8%)` | Hover | derived | derived |
+| `active` | `rgb(0 0 0 / 10%)` | `rgb(255 255 255 / 14%)` | Pressed | derived | derived |
+| `hover-strong` | `rgb(0 0 0 / 14%)` | `rgb(255 255 255 / 24%)` | Hover on an active control | derived | derived |
 
 ### Text and main buttons
 
@@ -93,6 +93,7 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 | `coral-text` | `#96492f` | `#de917a` | Progress text, drop targets, code keywords | derived | derived |
 | `coral-shimmer` | `#d87658` | `#f3cabd` | Moving light on progress text | app | derived |
 | `tag` | `#eeeeee` | `#2f2f2f` | Background of tags | app | app |
+| `badge` | `#1f1f1f` | `#1f1f1f` | Behind the coral word "Recommended" in questions | derived | derived |
 | `coral-selection` | `rgb(216 118 88 / 35%)` | `rgb(216 118 88 / 40%)` | Selected text in documents | derived | derived |
 | `link` | `#1d5fa8` | `#6aaaf1` | Links | derived | app |
 
@@ -126,7 +127,7 @@ Each color is applied to these tokens of dsh.
 - `composer`: `dsw-specific-input-major`, `dsw-alias-bg-layer-3`, `dsw-alias-button-elevated-fill`, `dsw-alias-markdown-code-segment-selected`
 - `control`: `dsw-alias-bg-module-platform`, `dsw-specific-selector`, `dsw-specific-tip`
 - `control-hover`: `dsw-alias-button-floating-hover`, `dsw-alias-interactive-bg-hover-solid`
-- `selected`: `dsw-specific-sidebar-nav-item-active`, `dsw-specific-sidebar-nav-item-active-accent`, `dsw-specific-bubble-highlight`, `dsw-alias-button-ghost-active-fill`, `dsw-alias-button-primary-dimmed`, `dsw-alias-markdown-citation`, `dsw-alias-illustration-inset`, `dsw-alias-illustration-shadow`, `dsw-alias-illustration-surface`
+- `selected`: `dsw-specific-sidebar-nav-item-active`, `dsw-specific-bubble-highlight`, `dsw-alias-button-ghost-active-fill`, `dsw-alias-button-primary-dimmed`, `dsw-alias-markdown-citation`, `dsw-alias-illustration-inset`, `dsw-alias-illustration-shadow`, `dsw-alias-illustration-surface`
 - `selected-strong`: `dsw-alias-bg-overlay`, `dsw-alias-button-ghost-active-hover`, `dsw-alias-illustration-backing`, `dsw-alias-illustration-detail`, `dsw-alias-label-dimmed`, `dsw-alias-state-idle-primary`, `dsw-specific-guide-hero`
 - `scrollbar`: `dsw-alias-scrollbar-bg-l1`, `dsw-alias-scrollbar-bg-l2`
 - `scrollbar-hover`: `dsw-alias-scrollbar-hover-l1`, `dsw-alias-scrollbar-hover-l2`
@@ -162,6 +163,7 @@ Each color is applied to these tokens of dsh.
 - `coral-text`: `dsw-alias-brand-primary-new-colorprimary-new-color`, `dsw-alias-trajectory-accent`, `dsw-alias-label-deep-diving`, `dsw-alias-json-tree-property`, `dsw-specific-sidebar-right-flash`, `shiki-token-keyword`
 - `coral-shimmer`: `dsw-alias-label-deep-diving-shimmer`
 - `tag`: `dsw-alias-state-business-tertiary`
+- `badge`: `dsw-specific-sidebar-nav-item-active-accent`
 - `coral-selection`: `dsw-alias-bg-document-selection`
 - `link`: `dsw-alias-link`, `shiki-token-link`
 - `green`: `dsw-alias-state-success-primary`, `dsw-alias-state-success-secondary`, `dsw-alias-file-diff-added-marker`, `dsw-alias-json-tree-string`, `shiki-token-string`, `shiki-token-string-expression`
@@ -178,7 +180,14 @@ Each color is applied to these tokens of dsh.
 - `purple-chart`: `dsw-alias-chart-tools`
 - `amber`: `dsw-alias-json-tree-keyword`, `dsw-alias-json-tree-number`, `shiki-token-constant`
 
-`switch-on` and `switch-off` have no token of their own: dsh paints a switch with the colors of main buttons and borders. `src/theme.ts` therefore changes those tokens inside `[role=switch]` only.
+dsh uses some tokens for two jobs. `src/theme.ts` changes these inside one element only, found by its ARIA attributes:
+
+| Element | Token there | Color |
+|---|---|---|
+| A switch that is off | `dsw-alias-border-l3` | `switch-off` |
+| A switch that is on | `dsw-alias-brand-primary` | `switch-on` |
+| The knob of a switch that is on | `dsw-alias-label-primary-foreground` | `thumb` |
+| The selected sidebar row | `dsw-alias-interactive-bg-hover` | `selected` |
 
 ### Left alone
 

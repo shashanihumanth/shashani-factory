@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Shashani Factory",
-    "description": "Turn DeepSeek Harness into a software factory. One plugin made of separate components that you can switch on or off below. The Factory preset adds an agent preset with everything in Standard mode and an agent called Veda. Theme gives dsh the colors of the Claude desktop app. Web search runs through your own SearXNG instance.",
+    "description": "Turn DeepSeek Harness into a software factory. One plugin made of separate components that you can switch on or off below. The Factory preset adds an agent preset with everything in Standard mode and an agent called Veda. Theme gives dsh the colors of the Claude desktop app, and needs the Shashani Factory component on. Web search runs through your own SearXNG instance.",
     "detail": "docs/DETAIL.md"
   }
 }
