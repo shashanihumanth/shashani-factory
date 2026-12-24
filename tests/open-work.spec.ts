@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, test } from 'node:test'
 import { rollupChecks, summarizeChecks } from '../src/checks.ts'
-import { type Branch, type OpenWork, type PullRequests, readOpenWork, readPullRequests } from '../src/open-work.ts'
+import { type Branch, type OpenWork, type PullRequests, readOpenWork, readPullRequests, splitTitle } from '../src/open-work.ts'
 
 // Real Git repositories. Only GitHub is simulated.
 process.env.GIT_CONFIG_GLOBAL = '/dev/null'
@@ -178,7 +178,7 @@ test('detached worktrees are listed, and removed folders are not', async () => {
   commit(gone, 'Work that stays in the branch')
   rmSync(gone, { recursive: true })
   const { branches } = await read(main)
-  assert.deepEqual(branches.map(({ name, stage }) => [name, stage]), [[git(main, 'rev-parse', 'HEAD').slice(0, 7), 'working'], ['gone', 'working']])
+  assert.deepEqual(branches.map(({ name, stage }) => [name, stage]), [[`detached@${git(main, 'rev-parse', 'HEAD').slice(0, 7)}`, 'working'], ['gone', 'working']])
 })
 
 test('folders without a repository or a commit have no work', async () => {
@@ -195,4 +195,12 @@ test('without an answer from GitHub the stages come from Git, and the panel says
   const { branches, offline } = await read(main, null)
   assert.deepEqual([stages(branches), offline], [{ feature: 'working' }, true])
   assert.equal(await readPullRequests(async () => ({ stdout: '', stderr: 'not signed in', exitCode: 4 }), main), undefined)
+})
+
+test('squash and merge commits both link to their pull request', () => {
+  const github: PullRequests = { open: [], merged: [{ number: 1, url: 'https://github.com/o/r/pull/1', isCrossRepository: false, headRefName: 'x', headRefOid: 'x' }] }
+  const link = (number: number) => ({ number, url: `https://github.com/o/r/pull/${number}` })
+  assert.deepEqual(splitTitle('Add a theme (#27)', github), { title: 'Add a theme', pullRequest: link(27) })
+  assert.deepEqual(splitTitle('Merge pull request #21 from o/spec', github), { title: 'Merge pull request #21 from o/spec', pullRequest: link(21) })
+  assert.deepEqual(splitTitle('Fix #21', github), { title: 'Fix #21' })
 })

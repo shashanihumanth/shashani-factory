@@ -73,7 +73,7 @@ Adds a **Git** section to dsh's session panel, so you see where every piece of w
 - The button on a branch with CI failed, Conflict or Clean up writes a request to Veda into the message box, below what you already typed. You read it and send it. In other presets it asks the agent.
 - Below are the last 3 commits of the default branch. Click one, or **Show the graph**, to open the tab.
 
-The tab shows the default branch, always as the first line, and all open branches. **This session** narrows it to the branch of the session. It starts with the latest 200 commits, and **Show more** adds 200. Click a commit, or move with the arrow keys, to see:
+The tab shows the default branch, always as the first line, and all open branches. **This session** narrows it to the branch of the session. It starts with the latest 200 commits, and **Show more** adds 200, up to 5,000. Click a commit, or move with the arrow keys, to see:
 
 | View | Shows |
 |---|---|

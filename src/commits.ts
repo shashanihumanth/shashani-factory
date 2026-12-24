@@ -47,6 +47,8 @@ export type FileView =
   /** Nothing to draw: it is binary, too large, not part of the commit, or only its name or mode changed. */
   | { state: 'binary' | 'large' | 'missing' | 'unchanged' }
 
+/** The most commits that one request can ask for. */
+export const MAX_COMMITS = 5_000
 const MAX_FILE_BYTES = 512 * 1024
 // No program that the repository names runs, and a merge shows what it brought into its first parent.
 const SHOW = ['--literal-pathspecs', 'show', '--no-show-signature', '--no-color', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', '--find-renames', '--no-relative', '--format='] as const
@@ -91,7 +93,7 @@ export async function readHistory(cwd: string, run: Run, pullRequests: ReadPullR
       const open = github?.open.find(({ headRefOid }) => headRefOid === hash)
       return { hash, ...splitTitle(subject, github), ...open && { pullRequest: { number: open.number, url: open.url } }, labels: labels.get(hash) ?? [], ...rows[at]! }
     }),
-    hasMore: commits.length > limit,
+    hasMore: commits.length > limit && limit < MAX_COMMITS,
   }
 }
 
@@ -143,9 +145,11 @@ export async function readDiff(cwd: string, run: Run, hash: string, { path, from
 }
 
 export function parseHunks(patch: string): Hunk[] {
-  // Every line inside a hunk starts with a space, a sign or a backslash, so `@@` can only start the next one.
-  return patch.split(/^@@ .*\n/m).slice(1).map((hunk) => {
-    const side = (sign: string): string => hunk.split('\n').filter(line => line.startsWith(' ') || line.startsWith(sign)).map(line => `${line.slice(1)}\n`).join('')
+  // Every line inside a hunk starts with a space, a sign or a backslash, so `@@` and `diff` can only start the next part.
+  // A file that became a folder has more than one `diff`.
+  return patch.split(/^diff --git .*\n/m).flatMap(file => file.split(/^@@ .*\n/m).slice(1)).map((hunk) => {
+    // With `diff.suppressBlankEmpty`, an unchanged empty line has no space.
+    const side = (sign: string): string => hunk.replace(/\n$/, '').split('\n').filter(line => line === '' || line.startsWith(' ') || line.startsWith(sign)).map(line => `${line.slice(1)}\n`).join('')
     return { oldText: side('-'), newText: side('+') }
   })
 }

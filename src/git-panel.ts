@@ -4,7 +4,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-working-directory'
-import { readChecks, readCommit, readDiff, readFile, readHistory } from './commits.ts'
+import { MAX_COMMITS, readChecks, readCommit, readDiff, readFile, readHistory } from './commits.ts'
 import { type PullRequests, readOpenWork, readPullRequests, type Run } from './open-work.ts'
 import { runCommand } from './run-command.ts'
 
@@ -12,7 +12,6 @@ export const name = 'shashani-factory-git-panel'
 export const inject = ['agents', 'sandbox', 'sandboxPolicy', 'sessionController', 'subprocess', 'webServer', 'workingDirectory']
 
 export const GIT_PATH = '/shashani-factory/git'
-const MAX_COMMITS = 5_000
 const HASH = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 const COMMAND_TIMEOUT_MS = 10_000
 /** How long pull requests are kept. A page can ask for newer ones, but not more often than every 2 seconds. */
@@ -136,7 +135,8 @@ export function apply(ctx: Context): void {
     const pullRequests = (primary: string) => cachedPullRequests(session, primary, query.has('fresh') ? FRESH_PULL_REQUESTS_MS : PULL_REQUESTS_MS)
     const [view, hash, path] = [query.get('view'), query.get('commit') ?? '', query.get('path')]
     if (view === 'work') return readOpenWork(cwd, run, pullRequests)
-    if (view === 'history') return readHistory(cwd, run, pullRequests, Math.min(Math.max(Number(query.get('limit')) || 200, 1), MAX_COMMITS), query.has('session-only'))
+    // The graph only needs links, so it never waits for newer pull requests.
+    if (view === 'history') return readHistory(cwd, run, primary => cachedPullRequests(session, primary, PULL_REQUESTS_MS), Math.min(Math.max(Number(query.get('limit')) || 200, 1), MAX_COMMITS), query.has('session-only'))
     if (view === 'checks') {
       const number = Number(query.get('number'))
       return Number.isSafeInteger(number) && number > 0 ? { state: await readChecks(cwd, run, number) } : undefined
