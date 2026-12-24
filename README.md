@@ -12,6 +12,7 @@ Adds **Factory** to the agent presets. It has everything in Standard mode plus t
 - It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
 - The agent is called Veda: a senior software engineer with opinions and a dry sense of humor. This shows only in chat. Files, commits, pull requests and subagents get no persona, and a skill, a project instruction file or you can ask for another tone.
 - It includes 27 engineering and productivity [skills by Matt Pocock](https://github.com/mattpocock/skills). The agent loads 11 of them by itself when they fit the task. You start the other 16 by typing their name, such as `/grill-me`. Type `/ask-matt` to find the right one.
+- It also has our own `readme` skill. When a change affects what people see, install, configure or run, the agent updates the project's README in the same pull request. It writes only what the repository proves.
 - Each new message comes with a short reminder to load the matching skills. Subagents get it too. It is a reminder, so the agent can still miss one.
 - Run `/setup-matt-pocock-skills` once in each repository. It records the issue tracker and the docs layout that several skills use.
 - A project skill with the same name replaces the one in the preset.
@@ -98,7 +99,7 @@ pnpm build
 pnpm test
 ```
 
-Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. Rules that belong to one bundled skill go in `skills/extras`, and `src/skill-extras.ts` says which skill gets which file. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
+Skills, prompts, hooks and tools that change how the agent behaves go into the Factory preset: append their plugin rows to `plugins` in `src/agent-preset.ts`, as `src/persona.ts` does. Our own skills go in `skills/factory`. Rules that belong to one bundled skill go in `skills/extras`, and `src/skill-extras.ts` says which skill gets which file. They must work for any tech stack. dsh gives subagents the same preset, so a plugin that is only for the main agent must check `session.header.origin`.
 
 The files in `skills/mattpocock` are unchanged copies from one upstream commit. To update them, set `COMMIT` in `scripts/sync-mattpocock-skills.sh`, run the script and review the diff. It needs `curl` and `jq`.
 
