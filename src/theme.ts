@@ -64,7 +64,7 @@ export const palette: Record<string, Color> = {
   'coral-text': { light: '#96492f', dark: '#de917a', tokens: ['dsw-alias-brand-primary-new-colorprimary-new-color', 'dsw-alias-trajectory-accent', 'dsw-alias-label-deep-diving', 'dsw-alias-json-tree-property', 'dsw-specific-sidebar-right-flash', 'shiki-token-keyword'] },
   'coral-shimmer': { light: '#d87658', dark: '#f3cabd', tokens: ['dsw-alias-label-deep-diving-shimmer'] },
   tag: { light: '#eeeeee', dark: '#2f2f2f', tokens: ['dsw-alias-state-business-tertiary'] },
-  badge: { light: '#1f1f1f', dark: '#1f1f1f', tokens: ['dsw-specific-sidebar-nav-item-active-accent'] },
+  badge: { light: '#e4eefa', dark: '#223650', tokens: ['dsw-specific-sidebar-nav-item-active-accent'] },
   'coral-selection': { light: 'rgb(216 118 88 / 35%)', dark: 'rgb(216 118 88 / 40%)', tokens: ['dsw-alias-bg-document-selection'] },
   link: { light: '#1d5fa8', dark: '#6aaaf1', tokens: ['dsw-alias-link', 'shiki-token-link'] },
   // States
@@ -92,12 +92,13 @@ const pair = (name: string): string => `light-dark(${palette[name]!.light},${pal
 
 /**
  * dsh paints some things with a token that has another job elsewhere: switches with main buttons and borders, the
- * selected sidebar row with hover. These rules change the token inside that element only. They select ARIA
- * attributes, which are steadier across dsh updates than its generated class names.
+ * selected sidebar row with hover, the Recommended badge with the send button. These rules change the token inside
+ * that element only. They select attributes, which are steadier across dsh updates than its generated class names.
  */
 const SCOPED_STYLE = [
   `[role=switch]{--dsw-alias-border-l3:${pair('switch-off')}}`,
   `[role=switch][aria-checked=true]{--dsw-alias-brand-primary:${pair('switch-on')};--dsw-alias-label-primary-foreground:${pair('thumb')}}`,
+  `[data-option-line]{--dsw-alias-button-info-fill:${pair('link')}}`,
   `[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:${pair('selected')}}`,
 ].join('')
 

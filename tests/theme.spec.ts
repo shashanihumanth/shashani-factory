@@ -52,7 +52,7 @@ const readable: [text: string, on: string[]][] = [
   ['ink', ['selected']],
   ['secondary', ['selected']],
   ['on-solid', ['solid', 'solid-hover', 'contrast', 'coral-text', 'red']],
-  ['coral', ['badge']],
+  ['link', ['badge']],
   ['green', ['green-tint', 'green-gutter']],
   ['red', ['red-tint', 'red-gutter']],
   ['warning', ['warning-tint']],
@@ -106,6 +106,7 @@ test('the page gets the colors while the component is on, and none after it is s
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
     '[role=switch][aria-checked=true]{--dsw-alias-brand-primary:light-dark(#2a7cdf,#2a7cdf);--dsw-alias-label-primary-foreground:light-dark(#ffffff,#ffffff)}',
+    '[data-option-line]{--dsw-alias-button-info-fill:light-dark(#1d5fa8,#6aaaf1)}',
     '[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:light-dark(#e1e1e1,#454545)}',
   ].join(''))
   assert.deepEqual(runClient(table[0].value), [['shashani-factory/theme', tokens]])

@@ -93,7 +93,7 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 | `coral-text` | `#96492f` | `#de917a` | Progress text, drop targets, code keywords | derived | derived |
 | `coral-shimmer` | `#d87658` | `#f3cabd` | Moving light on progress text | app | derived |
 | `tag` | `#eeeeee` | `#2f2f2f` | Background of tags | app | app |
-| `badge` | `#1f1f1f` | `#1f1f1f` | Behind the coral word "Recommended" in questions | derived | derived |
+| `badge` | `#e4eefa` | `#223650` | Behind the `link` blue word "Recommended" in questions | derived | derived |
 | `coral-selection` | `rgb(216 118 88 / 35%)` | `rgb(216 118 88 / 40%)` | Selected text in documents | derived | derived |
 | `link` | `#1d5fa8` | `#6aaaf1` | Links | derived | app |
 
@@ -180,13 +180,14 @@ Each color is applied to these tokens of dsh.
 - `purple-chart`: `dsw-alias-chart-tools`
 - `amber`: `dsw-alias-json-tree-keyword`, `dsw-alias-json-tree-number`, `shiki-token-constant`
 
-dsh uses some tokens for two jobs. `src/theme.ts` changes these inside one element only, found by its ARIA attributes:
+dsh uses some tokens for two jobs. `src/theme.ts` changes these inside one element only, found by its attributes:
 
 | Element | Token there | Color |
 |---|---|---|
 | A switch that is off | `dsw-alias-border-l3` | `switch-off` |
 | A switch that is on | `dsw-alias-brand-primary` | `switch-on` |
 | The knob of a switch that is on | `dsw-alias-label-primary-foreground` | `thumb` |
+| The word "Recommended" in a question | `dsw-alias-button-info-fill` | `link` |
 | The selected sidebar row | `dsw-alias-interactive-bg-hover` | `selected` |
 
 ### Left alone
