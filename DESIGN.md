@@ -27,9 +27,10 @@ The last two columns say where a value comes from:
 | `sidebar` | `#fafafa` | `#242424` | Sidebar, quiet cards | app | app |
 | `card` | `#f3f3f3` | `#2a2a2a` | Your messages, code blocks, cards | app | app |
 | `inline-code` | `#f2f2f2` | `#303030` | Inline code, tags | app | app |
-| `raised` | `#ffffff` | `#2a2a2a` | Dialogs, floating buttons | derived | derived |
+| `raised` | `#ffffff` | `#242424` | Dialogs, floating buttons | derived | app |
 | `composer` | `#ffffff` | `#333333` | Message box and surfaces above `raised` | app | app |
-| `control` | `#f3f3f3` | `#363636` | Selectors, tips, solid hover | app | derived |
+| `control` | `#f3f3f3` | `#2f2f2f` | Selectors, tips | app | app |
+| `control-hover` | `#ebebeb` | `#404040` | Solid hover | derived | app |
 | `selected` | `#e1e1e1` | `#454545` | Selected rows | app | app |
 | `selected-strong` | `#cccccc` | `#585858` | Hover on selected, disabled text | app | app |
 | `scrollbar` | `#adadad` | `#6d6d6d` | Scrollbars | app | app |
@@ -73,13 +74,15 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 | Name | Light | Dark | Use | Light from | Dark from |
 |---|---|---|---|---|---|
 | `ink` | `#181818` | `#f0f0f0` | Main text, active tabs, open folders, focus rings | app | app |
-| `solid` | `#1f1f1f` | `#eeeeee` | Main buttons, switches | app | app |
+| `solid` | `#1f1f1f` | `#eeeeee` | Main buttons | app | app |
 | `on-solid` | `#ffffff` | `#1f1f1f` | Text on `solid` | app | app |
 | `solid-hover` | `#404040` | `#d4d4d4` | Hover on main buttons | derived | derived |
 | `contrast` | `#545454` | `#eeeeee` | Buttons that must stand out | derived | app |
 | `secondary` | `#545454` | `#c4c4c4` | Second level of text | derived | derived |
 | `muted` | `#646464` | `#a1a1a1` | Third level of text, captions, code comments | app | app |
-| `thumb` | `#ffffff` | `#a1a1a1` | Knob of a switch | derived | derived |
+| `thumb` | `#ffffff` | `#ffffff` | Knob of a switch | app | app |
+| `switch-on` | `#2a7cdf` | `#2a7cdf` | A switch that is on | app | app |
+| `switch-off` | `#d0d0d0` | `#505050` | A switch that is off | app | app |
 
 ### Accent and links
 
@@ -121,7 +124,8 @@ Each color is applied to these tokens of dsh.
 - `inline-code`: `dsw-alias-markdown-inline-code`, `dsw-alias-markdown-tag`
 - `raised`: `dsw-alias-bg-layer-2`, `dsw-alias-button-floating-fill`
 - `composer`: `dsw-specific-input-major`, `dsw-alias-bg-layer-3`, `dsw-alias-button-elevated-fill`, `dsw-alias-markdown-code-segment-selected`
-- `control`: `dsw-alias-bg-module-platform`, `dsw-alias-button-floating-hover`, `dsw-alias-interactive-bg-hover-solid`, `dsw-specific-selector`, `dsw-specific-tip`
+- `control`: `dsw-alias-bg-module-platform`, `dsw-specific-selector`, `dsw-specific-tip`
+- `control-hover`: `dsw-alias-button-floating-hover`, `dsw-alias-interactive-bg-hover-solid`
 - `selected`: `dsw-specific-sidebar-nav-item-active`, `dsw-specific-sidebar-nav-item-active-accent`, `dsw-specific-bubble-highlight`, `dsw-alias-button-ghost-active-fill`, `dsw-alias-button-primary-dimmed`, `dsw-alias-markdown-citation`, `dsw-alias-illustration-inset`, `dsw-alias-illustration-shadow`, `dsw-alias-illustration-surface`
 - `selected-strong`: `dsw-alias-bg-overlay`, `dsw-alias-button-ghost-active-hover`, `dsw-alias-illustration-backing`, `dsw-alias-illustration-detail`, `dsw-alias-label-dimmed`, `dsw-alias-state-idle-primary`, `dsw-specific-guide-hero`
 - `scrollbar`: `dsw-alias-scrollbar-bg-l1`, `dsw-alias-scrollbar-bg-l2`
@@ -173,6 +177,8 @@ Each color is applied to these tokens of dsh.
 - `purple`: `dsw-alias-state-done-primary`, `shiki-token-function`
 - `purple-chart`: `dsw-alias-chart-tools`
 - `amber`: `dsw-alias-json-tree-keyword`, `dsw-alias-json-tree-number`, `shiki-token-constant`
+
+`switch-on` and `switch-off` have no token of their own: dsh paints a switch with the colors of main buttons and borders. `src/theme.ts` therefore changes those tokens inside `[role=switch]` only.
 
 ### Left alone
 

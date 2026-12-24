@@ -17,9 +17,10 @@ export const palette: Record<string, Color> = {
   sidebar: { light: '#fafafa', dark: '#242424', tokens: ['dsw-specific-sidebar-fill', 'dsw-specific-login-input', 'dsw-alias-bg-multi-select', 'dsw-alias-card-fill', 'dsw-alias-illustration-background'] },
   card: { light: '#f3f3f3', dark: '#2a2a2a', tokens: ['dsw-specific-bubble', 'dsw-alias-card-fill-hover', 'dsw-alias-markdown-code-block', 'dsw-alias-markdown-code-block-banner', 'dsw-alias-markdown-code-segment-unselected', 'dsw-alias-markdown-placeholder'] },
   'inline-code': { light: '#f2f2f2', dark: '#303030', tokens: ['dsw-alias-markdown-inline-code', 'dsw-alias-markdown-tag'] },
-  raised: { light: '#ffffff', dark: '#2a2a2a', tokens: ['dsw-alias-bg-layer-2', 'dsw-alias-button-floating-fill'] },
+  raised: { light: '#ffffff', dark: '#242424', tokens: ['dsw-alias-bg-layer-2', 'dsw-alias-button-floating-fill'] },
   composer: { light: '#ffffff', dark: '#333333', tokens: ['dsw-specific-input-major', 'dsw-alias-bg-layer-3', 'dsw-alias-button-elevated-fill', 'dsw-alias-markdown-code-segment-selected'] },
-  control: { light: '#f3f3f3', dark: '#363636', tokens: ['dsw-alias-bg-module-platform', 'dsw-alias-button-floating-hover', 'dsw-alias-interactive-bg-hover-solid', 'dsw-specific-selector', 'dsw-specific-tip'] },
+  control: { light: '#f3f3f3', dark: '#2f2f2f', tokens: ['dsw-alias-bg-module-platform', 'dsw-specific-selector', 'dsw-specific-tip'] },
+  'control-hover': { light: '#ebebeb', dark: '#404040', tokens: ['dsw-alias-button-floating-hover', 'dsw-alias-interactive-bg-hover-solid'] },
   selected: { light: '#e1e1e1', dark: '#454545', tokens: ['dsw-specific-sidebar-nav-item-active', 'dsw-specific-sidebar-nav-item-active-accent', 'dsw-specific-bubble-highlight', 'dsw-alias-button-ghost-active-fill', 'dsw-alias-button-primary-dimmed', 'dsw-alias-markdown-citation', 'dsw-alias-illustration-inset', 'dsw-alias-illustration-shadow', 'dsw-alias-illustration-surface'] },
   'selected-strong': { light: '#cccccc', dark: '#585858', tokens: ['dsw-alias-bg-overlay', 'dsw-alias-button-ghost-active-hover', 'dsw-alias-illustration-backing', 'dsw-alias-illustration-detail', 'dsw-alias-label-dimmed', 'dsw-alias-state-idle-primary', 'dsw-specific-guide-hero'] },
   scrollbar: { light: '#adadad', dark: '#6d6d6d', tokens: ['dsw-alias-scrollbar-bg-l1', 'dsw-alias-scrollbar-bg-l2'] },
@@ -53,7 +54,10 @@ export const palette: Record<string, Color> = {
   contrast: { light: '#545454', dark: '#eeeeee', tokens: ['dsw-alias-button-contrast-fill'] },
   secondary: { light: '#545454', dark: '#c4c4c4', tokens: ['dsw-alias-label-secondary', 'dsw-alias-label-document-preview', 'shiki-token-parameter', 'shiki-token-punctuation'] },
   muted: { light: '#646464', dark: '#a1a1a1', tokens: ['dsw-alias-label-tertiary', 'dsw-alias-label-caption', 'dsw-alias-appearance-selected-border', 'dsw-alias-border-selected', 'dsw-alias-button-ghost-active-border', 'dsw-alias-chart-system', 'dsw-alias-json-tree-icon', 'shiki-token-comment'] },
-  thumb: { light: '#ffffff', dark: '#a1a1a1', tokens: ['dsw-alias-switch-thumb'] },
+  thumb: { light: '#ffffff', dark: '#ffffff', tokens: ['dsw-alias-switch-thumb'] },
+  // dsh has no tokens for these. SWITCH_STYLE applies them.
+  'switch-on': { light: '#2a7cdf', dark: '#2a7cdf', tokens: [] },
+  'switch-off': { light: '#d0d0d0', dark: '#505050', tokens: [] },
   // Accent and links
   coral: { light: '#d87658', dark: '#d87658', tokens: ['dsw-alias-button-info-fill', 'dsw-alias-chart-messages'] },
   'coral-hover': { light: '#c4613f', dark: '#c4613f', tokens: ['dsw-alias-button-info-hover'] },
@@ -83,14 +87,24 @@ export const tokens: Record<string, { light: string, dark: string }> = Object.fr
   Object.values(palette).flatMap(({ light, dark, tokens }) => tokens.map(token => [`--${token}`, { light, dark }])),
 )
 
+const pair = (name: string): string => `light-dark(${palette[name]!.light},${palette[name]!.dark})`
+
+/**
+ * dsh paints switches with the tokens of main buttons and borders. These rules change them inside a switch only.
+ * They select the ARIA role, which dsh cannot rename in an update as it can its class names.
+ */
+const SWITCH_STYLE = `[role=switch]{--dsw-alias-border-l3:${pair('switch-off')}}`
+  + `[role=switch][aria-checked=true]{--dsw-alias-brand-primary:${pair('switch-on')};--dsw-alias-label-primary-foreground:${pair('thumb')}}`
+
 export function apply(ctx: Context): void {
   // dsh loads a browser half only for a whole package, so client.js belongs to the bundle and acts on this global.
   ctx.on('webserver/index-inject', (table) => {
-    const canvas = `light-dark(${palette.canvas!.light},${palette.canvas!.dark})`
+    const canvas = pair('canvas')
     table.push(
       { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: tokens },
       // Until its scripts run, dsh paints its own background. `html` outranks the white of its first stylesheet.
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
+      { kind: 'style', text: SWITCH_STYLE },
     )
   })
 }
