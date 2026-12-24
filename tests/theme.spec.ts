@@ -40,16 +40,19 @@ const contrast = (one: string, two: string): number => {
   return (light! + 0.05) / (dark! + 0.05)
 }
 
-const surfaces = ['canvas', 'panel', 'soft', 'card', 'raised', 'raised-high', 'control', 'selected']
+const surfaces = ['canvas', 'sidebar', 'card', 'inline-code', 'raised', 'composer', 'control']
+const texts = ['ink', 'secondary', 'muted', 'coral-text', 'link', 'green', 'red', 'warning', 'purple', 'amber']
 const readable: [text: string, on: string[]][] = [
-  ...['ink', 'secondary', 'muted', 'coral-text', 'link', 'green', 'red', 'warning', 'teal', 'amber'].map((text): [string, string[]] => [text, surfaces]),
-  ['on-ink', ['ink', 'ink-hover', 'contrast', 'coral-text', 'red']],
-  ['coral-text', ['coral-tint']],
+  ...texts.map((text): [string, string[]] => [text, surfaces]),
+  ['ink', ['selected']],
+  ['secondary', ['selected']],
+  ['on-solid', ['solid', 'solid-hover', 'contrast', 'coral-text', 'red']],
   ['green', ['green-tint', 'green-gutter']],
   ['red', ['red-tint', 'red-gutter']],
   ['warning', ['warning-tint']],
-  ['ink', ['green-tint', 'red-tint', 'warning-tint', 'coral-tint']],
-  ...['on-dark', 'on-dark-secondary', 'on-dark-muted', 'on-dark-link', 'on-dark-error', 'on-dark-done'].map((text): [string, string[]] => [text, ['tooltip', 'hovercard']]),
+  ['ink', ['green-tint', 'red-tint', 'warning-tint', 'tag']],
+  ...['on-dark', 'on-dark-secondary', 'on-dark-muted', 'on-dark-error', 'on-dark-done'].map((text): [string, string[]] => [text, ['hovercard']]),
+  ...['on-dark', 'on-dark-link'].map((text): [string, string[]] => [text, ['tooltip']]),
 ]
 for (const mode of ['light', 'dark'] as const) {
   test(`text is readable in ${mode} mode`, () => {
@@ -59,6 +62,7 @@ for (const mode of ['light', 'dark'] as const) {
         assert.ok(ratio >= 4.5, `${text} on ${surface} is ${ratio.toFixed(2)}`)
       }
     }
+    for (const text of texts) assert.ok(contrast(palette[text]![mode], palette.selected![mode]) >= 3, `${text} on selected`)
     // Icons need 3. The send arrow is white.
     assert.ok(contrast('#ffffff', palette.coral![mode]) >= 3)
   })
@@ -88,7 +92,7 @@ test('the page gets the colors while the component is on, and none after it is s
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, {} as never)
   assert.deepEqual(table.map(row => row.kind), ['global', 'style'])
-  assert.match(table[1].text, /light-dark\(#faf9f5,#181715\)/)
+  assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.deepEqual(runClient(table[0].value), [['shashani-factory/theme', tokens]])
 
   await fiber.dispose()
