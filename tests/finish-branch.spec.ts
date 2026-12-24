@@ -237,6 +237,29 @@ test('changes nothing locally when main moved or would overwrite the user\'s fil
   assert.ok(existsSync(overlap.worktree))
 })
 
+test('merges locally into the branch the work started from, whatever the user has checked out', async () => {
+  const fromMain = repository()
+  git(fromMain.main, 'switch', '--quiet', '-c', 'experiment')
+  commit(fromMain.main, 'experiment.txt')
+  assert.match(await finish(fromMain).result, /Merged feature into main/)
+  assert.equal(git(fromMain.main, 'log', '-1', '--format=%s', 'main'), 'Add feature.txt')
+  assert.equal(git(fromMain.main, 'log', '-1', '--format=%s', 'experiment'), 'Add experiment.txt')
+
+  const fromDevelop = repository()
+  git(fromDevelop.main, 'switch', '--quiet', '-c', 'develop')
+  commit(fromDevelop.main, 'develop.txt')
+  git(fromDevelop.worktree, 'rebase', '--quiet', 'develop')
+  assert.match(await finish(fromDevelop).result, /Merged feature into develop/)
+  assert.equal(git(fromDevelop.main, 'log', '-1', '--format=%s', 'main'), 'Add .gitignore')
+})
+
+test('says that the work is merged when the session cannot leave the worktree', async () => {
+  const repo = repository({ hosted: true })
+  const run = finish(repo, {}, { leaveWorktree: async () => { throw new Error('directory is gone') } })
+  assert.match(await run.result, /Merged .*\n.*directory is gone/)
+  assert.ok(existsSync(repo.worktree))
+})
+
 test('finishes a branch that is checked out in the main checkout', async () => {
   const repo = repository({ hosted: true })
   git(repo.main, 'worktree', 'remove', repo.worktree)

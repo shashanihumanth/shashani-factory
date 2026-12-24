@@ -180,8 +180,7 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
   }
 
   async function finishLocally(): Promise<string> {
-    const base = isLinked && primary.branch !== undefined ? primary.branch : await localDefaultBranch()
-    if (base === branch) throw new CannotFinishError(`${branch} is the base branch, so there is nothing to merge.`)
+    const base = await localBase()
     const baseCommit = await git(top, 'rev-parse', `refs/heads/${base}`)
     if (head === baseCommit) throw new CannotFinishError(`${branch} has no commits that ${base} does not have.`)
     if ((await attempt(top, 'git', 'merge-base', '--is-ancestor', baseCommit, head)).exitCode !== 0) {
@@ -206,11 +205,16 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
     return cleanUp(`Merged ${branch} into ${base} locally. The repository has no remote.`, base, undefined, home)
   }
 
-  async function localDefaultBranch(): Promise<string> {
-    for (const name of ['main', 'master']) {
-      if ((await attempt(top, 'git', 'show-ref', '--verify', '--quiet', `refs/heads/${name}`)).exitCode === 0) return name
+  /** Git does not record where a branch started. It is the candidate that leaves the fewest commits to merge. */
+  async function localBase(): Promise<string> {
+    let closest: { name: string, commits: number } | undefined
+    for (const name of ['main', 'master', primary.branch]) {
+      if (name === undefined || name === branch) continue
+      const { exitCode, stdout } = await attempt(top, 'git', 'rev-list', '--count', `refs/heads/${name}..${head}`)
+      if (exitCode === 0 && (closest === undefined || Number(stdout) < closest.commits)) closest = { name, commits: Number(stdout) }
     }
-    throw new CannotFinishError('Could not tell which branch to merge into: there is no main or master branch.')
+    if (closest === undefined) throw new CannotFinishError(`Could not tell which branch to merge ${branch} into.`)
+    return closest.name
   }
 
   async function leave(): Promise<string> {
@@ -219,7 +223,12 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
 
   /** The work is merged by now, so a step that fails is reported and the others still run. */
   async function cleanUp(result: string, base: string, hosted?: { remote: string, pullRequest: PullRequest }, left?: string): Promise<string> {
-    const home = left ?? await leave()
+    let home = left
+    try {
+      home ??= await leave()
+    } catch (error) {
+      return `${result}\nTell the user that the worktree ${top} and the branch ${branch} are left, because the session could not leave: ${error instanceof Error ? error.message : String(error)}`
+    }
     const leftovers: string[] = []
     const step = async (what: string, ...argv: [string, ...string[]]): Promise<boolean> => {
       const { exitCode, stderr } = await attempt(home, ...argv)
