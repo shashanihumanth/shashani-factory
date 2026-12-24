@@ -15,7 +15,7 @@ test('DESIGN.md lists exactly the colors and tokens in the code', () => {
   assert.deepEqual(colors, Object.entries(palette).map(([name, { light, dark }]) => [name, light, dark]))
 
   const mapping = [...design.matchAll(/^- `([\w-]+)`: (.+)$/gm)].map(([, name, list]) => [name, [...list!.matchAll(/`([\w-]+)`/g)].map(match => match[1])])
-  assert.deepEqual(mapping, Object.entries(palette).map(([name, { tokens }]) => [name, tokens]))
+  assert.deepEqual(mapping, Object.entries(palette).filter(([, { tokens }]) => tokens.length > 0).map(([name, { tokens }]) => [name, tokens]))
 })
 
 test('every dsh color token is either themed or listed in DESIGN.md as left alone', () => {
@@ -63,8 +63,8 @@ for (const mode of ['light', 'dark'] as const) {
       }
     }
     for (const text of texts) assert.ok(contrast(palette[text]![mode], palette.selected![mode]) >= 3, `${text} on selected`)
-    // Icons need 3. The send arrow is white.
-    assert.ok(contrast('#ffffff', palette.coral![mode]) >= 3)
+    // Icons need 3. The send arrow and the knob of a switch are white.
+    for (const fill of ['coral', 'switch-on']) assert.ok(contrast('#ffffff', palette[fill]![mode]) >= 3, fill)
   })
 }
 
@@ -91,7 +91,7 @@ test('the page gets the colors while the component is on, and none after it is s
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, {} as never)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style'])
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style'])
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.deepEqual(runClient(table[0].value), [['shashani-factory/theme', tokens]])
 
