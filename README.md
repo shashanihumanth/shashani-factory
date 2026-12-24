@@ -50,6 +50,11 @@ Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` 
 
 Adds a **Git** section to dsh's session panel, so you see where every piece of work is and what it waits for, and a **Git** tab in the right sidebar with the commit graph. It works in every session and not only in the Factory preset.
 
+| Light | Dark |
+|---|---|
+| ![The Git section of the session panel in light mode, with a request to fix CI in the message box](docs/images/git-panel-light.png) | ![The Git section of the session panel in dark mode, with a request to fix CI in the message box](docs/images/git-panel-dark.png) |
+| ![The Git tab in light mode with the graph and the details of a commit](docs/images/git-graph-light.png) | ![The Git tab in dark mode with the graph and the details of a commit](docs/images/git-graph-dark.png) |
+
 - It lists every open branch and worktree of the repository. The branch of this session comes first, then branches that are stuck, then the latest. Branches of `/implement-spec` tickets are below their integration branch, with the number of tickets merged so far.
 - Each branch has a stage:
 
@@ -65,6 +70,7 @@ Adds a **Git** section to dsh's session panel, so you see where every piece of w
 
 - `research/` and `prototype/` branches are folded away, because they are kept on purpose.
 - Click a branch to open its pull request on GitHub.
+- The button on a branch with CI failed, Conflict or Clean up writes a request to Veda into the message box, below what you already typed. You read it and send it. In other presets it asks the agent.
 - Below are the last 3 commits of the default branch. Click one, or **Show the graph**, to open the tab.
 
 The tab shows the default branch, always as the first line, and all open branches. **This session** narrows it to the branch of the session. It starts with the latest 200 commits, and **Show more** adds 200. Click a commit, or move with the arrow keys, to see:
