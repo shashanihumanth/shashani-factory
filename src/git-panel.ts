@@ -38,12 +38,14 @@ export const GIT_PANEL_STYLE = [
   '.shashani-git-note{padding:6px 6px 2px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:17px}',
 
   // The tab: the graph with the commit below it, or next to it when there is room.
-  '.shashani-git-tab{height:100%;container-type:inline-size;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13)}',
+  '.shashani-git-tab{height:100%;overflow-y:auto;container-type:size;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13)}',
   '.shashani-git-split{display:flex;flex-direction:column;height:100%}',
   '.shashani-git-split>section{display:flex;flex:1 1 0;flex-direction:column;min-width:0;min-height:0}',
   '.shashani-git-commit{border-top:1px solid var(--dsw-alias-border-l1)}',
   '.shashani-git-commit:last-child{flex-grow:1.4}',
   '@container (min-width:760px){.shashani-git-split{flex-direction:row}.shashani-git-commit{border-top:0;border-inline-start:1px solid var(--dsw-alias-border-l1)}}',
+  // Too low for two lists that scroll. The graph keeps a few rows and the whole tab scrolls.
+  '@container (max-width:759px) and (max-height:480px){.shashani-git-split{height:auto}.shashani-git-history:not(:last-child){flex:none;height:220px}.shashani-git-commit{flex:none}.shashani-git-commit .shashani-git-pane{overflow:visible}}',
   '.shashani-git-tab header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}',
   '.shashani-git-pane{flex:1;min-height:0;overflow:auto;padding:0 12px 12px;outline-offset:-2px}',
   '.shashani-git-history .shashani-git-pane{padding-inline:6px}',

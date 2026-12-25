@@ -6,6 +6,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from '../src/brand.ts'
 import { firstName, GREETING_STYLE, userName, userNameStyle } from '../src/greeting.ts'
 import * as theme from '../src/theme.ts'
+import { MARKDOWN_STYLE } from '../src/markdown.ts'
 import { WORKING_PHRASES, workingLineStyle } from '../src/working-line.ts'
 
 const { palette, tokens } = theme
@@ -130,7 +131,7 @@ test('the page gets the colors, logo and name while the component is on, and non
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, OWNER)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'].filter((_, at) => at !== 10 || userName() !== undefined))
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'].filter((_, at) => at !== 11 || userName() !== undefined))
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
@@ -274,6 +275,12 @@ test('the finished dot is blue, the failed one is a cross, and the running dot f
   assert.ok(motion!.includes(`@keyframes ${keyframes}{`))
 })
 
+test('replies follow the text and code size of dsh, and use only its colors', () => {
+  assert.match(MARKDOWN_STYLE, /--dsw-font-markdown-h2:700 calc\(18px \+ var\(--dsh-content-font-delta,0px\)\)/)
+  assert.match(MARKDOWN_STYLE, /--dsw-font-markdown-code-block:calc\(var\(--dsh-code-font-size,11px\) \+ 1\.5px\)/)
+  assert.doesNotMatch(MARKDOWN_STYLE, /#[\da-f]{3}|rgb\(/)
+})
+
 test('every animation rule matches a part of the logo and has its keyframes', () => {
   const rules = [...BRAND_STYLE.matchAll(/\.([\w-]+)\{animation:([\w-]+)/g)]
   assert.equal(rules.length, 4)
@@ -290,12 +297,13 @@ test('the logo and the plugin icon use the coral of the theme', () => {
   for (const svg of [brand.mark, readFileSync(new URL('../icons/shashani-factory.svg', import.meta.url), 'utf8')]) assert.ok(svg.includes(`fill="${palette.coral!.light}"`))
 })
 
-test('the working line shows our phrases with the time of dsh, in every language', () => {
+test('the working line shows our phrases with the time of dsh, in every language', async () => {
   let now = 0
   let appeared!: (event: unknown) => void
   let changed!: () => void
   let tick!: () => void
   let stopped = false
+  let see!: (entries: unknown[]) => void
   const label = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
   const status = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
   const copy = { dataset: { shimmerText: 'Deep diving' } }
@@ -303,7 +311,14 @@ test('the working line shows our phrases with the time of dsh, in every language
   const pen = new Proxy({}, { get: (_pen, method) => () => { if (method === 'clearRect') frames++ }, set: () => true })
   const canvas = { clientWidth: 18, getContext: () => pen }
   const motion = { matches: false }
-  const icon = { append: () => {}, nextElementSibling: { querySelector: (selector: string) => selector === ':scope>span>span' ? label : copy } }
+  // As wide as 10px for each letter.
+  const text = {
+    clientWidth: 1000,
+    get scrollWidth() { return Math.max(this.clientWidth, label.textContent.length * 10) },
+    animate: () => ({ finished: Promise.resolve() }),
+    querySelector: (selector: string) => selector === ':scope>span>span' ? label : copy,
+  }
+  const icon = { append: () => {}, nextElementSibling: text }
   const row = { isConnected: true, querySelector: (selector: string) => selector === '[role=status]' ? status : icon }
   runClient({ tokens, brand, workingPhrases: WORKING_PHRASES }, undefined, {
     matchMedia: () => motion,
@@ -317,7 +332,13 @@ test('the working line shows our phrases with the time of dsh, in every language
     MutationObserver: class {
       constructor(callback: () => void) { changed = callback }
       observe(): void {}
+      takeRecords(): void {}
       disconnect(): void { stopped = true }
+    },
+    IntersectionObserver: class {
+      constructor(callback: typeof see) { see = callback }
+      observe(): void {}
+      disconnect(): void {}
     },
     setInterval: (callback: () => void) => { tick = callback },
     clearInterval: () => {},
@@ -341,10 +362,20 @@ test('the working line shows our phrases with the time of dsh, in every language
   assert.equal(show('深度求索中，用时 2分5秒 ···'), `${phrase} for 2m 5s ···`)
 
   for (let turn = 1; turn < 50; turn++) {
-    const before = label.textContent
+    const before = show('Deep diving for 3s ···')
     now = turn * 20_000
-    assert.notEqual(show('Deep diving for 3s ···'), before)
+    assert.equal(show('Deep diving for 3s ···'), before, 'fades out first')
+    await new Promise(resolve => setImmediate(resolve))
+    assert.notEqual(label.textContent, before)
+    assert.equal(copy.dataset.shimmerText, label.textContent)
   }
+
+  text.clientWidth = 270
+  const short = show('Deep diving for 1h 12m 48s ···')
+  assert.match(short, /^.{3,}… for 1h 12m 48s ···$/)
+  assert.ok(short.length <= 27, short)
+  text.clientWidth = 1000
+  assert.doesNotMatch(show('Deep diving for 1h 12m 49s ···'), /…/)
   const framesOf = (run: () => void): number => {
     const before = frames
     run()
@@ -356,6 +387,10 @@ test('the working line shows our phrases with the time of dsh, in every language
   assert.equal(framesOf(tick), 0, 'hidden')
   canvas.clientWidth = 18
   assert.equal(framesOf(tick), 1, 'back at the next frame')
+  see([{ isIntersecting: false }])
+  assert.equal(framesOf(tick), 0, 'scrolled away')
+  see([{ isIntersecting: false }, { isIntersecting: true }])
+  assert.equal(framesOf(tick), 1, 'scrolled back')
   motion.matches = true
   assert.equal(framesOf(tick), 0, 'still with reduced motion')
   assert.equal(framesOf(changed), 1, 'and drawn again with the time')

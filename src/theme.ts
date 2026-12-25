@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
 import { GREETING_STYLE, userName, userNameStyle } from './greeting.ts'
+import { MARKDOWN_STYLE } from './markdown.ts'
 import { WORKING_PHRASES, workingLineStyle } from './working-line.ts'
 
 export const name = 'shashani-factory-theme'
@@ -172,9 +173,11 @@ const SESSION = '[role=treeitem][aria-selected]'
 export const SESSION_DOT_STYLE = [
   `${SESSION} [data-state=done]{--dsw-alias-state-success-primary:${pair('link')}}`,
   // Red and blue are equally bright, so the shape tells them apart too.
-  `${SESSION} [data-state=error]::after{inset:1px;border-radius:0;clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%);forced-color-adjust:none}`,
+  `${SESSION} [data-state=error]::after{inset:1px;border-radius:0;clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}`,
   `${SESSION} [data-state=ongoing]>*{display:none}`,
-  `${SESSION} [data-state=ongoing]::after{content:"";position:absolute;inset:calc(50% - 3px);border-radius:50%;corner-shape:round;background:currentColor;forced-color-adjust:none}`,
+  `${SESSION} [data-state=ongoing]::after{content:"";position:absolute;inset:calc(50% - 3px);border-radius:50%;corner-shape:round;background:currentColor}`,
+  // High contrast would paint the dots in the color of the page.
+  `${SESSION} [data-state]::after{forced-color-adjust:none}`,
   `@media (prefers-reduced-motion:no-preference){${SESSION} [data-state=ongoing]::after{animation:shashani-session 2s steps(6) infinite}}`,
   '@keyframes shashani-session{0%,100%{opacity:1}50%{opacity:.25}}',
 ].join('')
@@ -195,6 +198,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: WORKSPACE_ACTIONS_STYLE },
       { kind: 'style', text: NEW_SESSION_STYLE },
       { kind: 'style', text: SESSION_DOT_STYLE },
+      { kind: 'style', text: MARKDOWN_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'style', text: GREETING_STYLE },
       { kind: 'style', text: workingLineStyle(pair('coral-text'), pair('coral-shimmer')) },

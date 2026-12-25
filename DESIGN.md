@@ -4,7 +4,7 @@ The look of Software Factory is that of the Claude desktop app: neutral gray sur
 
 ## Rules
 
-1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", the session dots, and the working line.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
+1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", the session dots, the working line, and formatted replies.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
 2. **Coral is rare.** It marks the logo, the send button, work in progress, your avatar in the sidebar and the pictures of our own tabs. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
@@ -45,7 +45,7 @@ In the open sidebar, "New Session" is a plain row like "Plugins" below it: the s
 
 ## Session dots
 
-A dot of 6px in front of a session in the sidebar, and in its search results. A failed session has a cross of 8px, because red and blue are equally bright and hard to tell apart for some people. dsh decides the state; `src/theme.ts` only draws it.
+A dot of 6px in front of a session in the sidebar, and in its search results. A failed session has a cross of 8px, because red and blue are equally bright and hard to tell apart for some people. High contrast mode keeps all of them. dsh decides the state; `src/theme.ts` only draws it.
 
 | State | Look | Goes away when |
 |---|---|---|
@@ -58,7 +58,25 @@ The fade is drawn in steps, like the motion of the logo, and is off with reduced
 
 ## Commit graph
 
-The line of the default branch is `link`. The others take turns with `graph-teal`, `graph-pink` and `muted`. None is a status color, so a line never looks like Ready or CI failed. The labels of branches are neutral, and this session's is bold with a check. A graph narrower than 480px shows one label per commit, and a long name ends in "…".
+The line of the default branch is `link`. The others take turns with `graph-teal`, `graph-pink` and `muted`. None is a status color, so a line never looks like Ready or CI failed. The labels of branches are neutral, and this session's is bold with a check. A graph narrower than 480px shows one label per commit, and a long name ends in "…". When the tab is lower than 480px and a commit is open below the graph, the graph keeps 220px and the whole tab scrolls.
+
+## Formatted replies
+
+`src/markdown.ts` changes these sizes and distances. The rest is that of dsh. The sizes are our own and not measured in the app. They follow the text and code size in the settings of dsh.
+
+| Part | dsh | Ours |
+|---|---|---|
+| Headings 1, 2 and 3 | 21, 19 and 18px | 22, 18 and 16px, so each level looks different |
+| Code blocks | 11px | 12.5px |
+| Inline code | A box that sits low and makes its line taller | In line with the text |
+| Tables | No space around them, medium headings | 16px above and below, semibold headings |
+| Tables wider than the chat | Cut off | A shadow at the side where more columns are |
+| Task lists | A bullet and a pale box | A box in place of the bullet, filled when done |
+| Links | A gap before the icon, which can stay behind on the line above | The icon stays with its link |
+| Diffs | Start 6px left of other code | Start where other code does |
+| "Footnotes" | As large as heading 2 | 13px in `secondary` |
+
+The small text of the thinking steps stays that of dsh.
 
 ## Working line
 
@@ -66,8 +84,8 @@ While the agent works, dsh shows a whale tail and "Deep diving for 3s ···" be
 
 - **Orb:** 18px, 56 dots on a canvas, in `coral-text` with highlights in `coral-shimmer`. A cube of flickering bits turns slowly, a bright line moves down and presses it into a globe, the globe flashes and falls apart again. One round takes 4.5 seconds.
 - **Text:** `muted`, the gray of the app, with a moving light in `ink`. Only the orb is coral.
-- **Phrases:** 20 short nerdy jokes, in English in every language. None sounds like a real status or an error, and none has a digit. A line starts with a random one and takes another every 20 seconds, never the same one twice in a row. The time and the moving light are those of dsh.
-- **Motion:** 15 frames a second, which costs as much CPU as the logo while it moves. With reduced motion the orb is a still globe, and the phrases and the time go on.
+- **Phrases:** 20 short nerdy jokes, in English in every language. None sounds like a real status or an error, and none has a digit. A line starts with a random one and takes another every 20 seconds with a short fade, never the same one twice in a row. On a narrow screen the phrase ends in "…", and the time always stays. The time and the moving light are those of dsh.
+- **Motion:** 15 frames a second, which costs as much CPU as the logo while it moves, and none while the line is scrolled away. With reduced motion the orb is a still globe, and the phrases and the time go on.
 - **Screen readers** hear "Working" and none of the jokes.
 - If a new dsh changes this line, its own whale and text come back.
 

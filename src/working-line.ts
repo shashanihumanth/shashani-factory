@@ -33,7 +33,7 @@ const SIZE = 'calc(18px + var(--dsh-content-font-delta,0px))'
  * our canvas, the whale stays. client.js reads the color of the dots from the icon, and of the highlights from the canvas.
  */
 export const workingLineStyle = (dots: string, highlights: string): string => [
-  `${CONTENT}{animation:shashani-working .15s}`,
+  `${CONTENT}{max-width:100%;white-space:nowrap;animation:shashani-working .15s}`,
   '@keyframes shashani-working{from{opacity:0}}',
   `${ICON}{color:${dots}}`,
   `${ICON}:has(>canvas){width:${SIZE};height:${SIZE}}`,
