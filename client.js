@@ -751,16 +751,25 @@ function deletionWork(working) {
 }
 
 /**
- * Remembers the workspace of a session that is about to be deleted. The returned function opens a new chat there when
- * the delete closed the open page, because dsh then shows one without a workspace.
+ * Remembers whether a session that is about to be deleted is on the page, and its workspace. The returned function
+ * opens a new chat there, because dsh closes the page and then shows a chat without a workspace.
  */
 function keepWorkspace({ sessions, workspaces, uiWorkspace }, sessionId) {
-  // The session itself, or one of its subagents or side chats.
-  const isPageOpen = () => Object.values(sessions.list.getSnapshot().byId).some(({ retainedBy }) => retainedBy.mainView > 0)
-  const wasOpen = isPageOpen()
-  const workspace = workspaces.list.getSnapshot().items.find(({ sessionIds }) => sessionIds.includes(sessionId))
-  return () => {
-    if (wasOpen && workspace && !isPageOpen()) uiWorkspace.startSession(workspace.workspaceId)
+  const openPage = () => Object.values(sessions.list.getSnapshot().byId).find(({ retainedBy }) => retainedBy.mainView > 0)
+  const before = openPage()
+  const { byId } = sessions.list.getSnapshot()
+  // The page can also show one of its subagents or side chats, at any depth. A fork stays.
+  const seen = new Set()
+  let page = before
+  while (page && page.id !== sessionId && !seen.has(page.id)) {
+    seen.add(page.id)
+    page = page.origin === 'subagent' || page.origin === 'side' ? byId[page.parentId] : undefined
+  }
+  const workspace = page?.id === sessionId && workspaces.list.getSnapshot().items.find(({ sessionIds }) => sessionIds.includes(sessionId))
+  return (isDeleted) => {
+    const now = openPage()
+    // The news that the page is closed can come after the answer to the delete.
+    if (workspace && (!now || (isDeleted && now.id === before.id))) uiWorkspace.startSession(workspace.workspaceId)
   }
 }
 
@@ -819,7 +828,7 @@ function addSessionDeletion(ctx, require, { path, header }) {
       const returnToWorkspace = !isWorkspace && navigation && keepWorkspace(navigation, query.session)
       try {
         const { deleted, failed, reason } = await send(query, { method: 'POST', headers: { [header]: '1' } })
-        if (returnToWorkspace) returnToWorkspace()
+        if (returnToWorkspace) returnToWorkspace(failed === 0)
         if (failed === 0) {
           show(undefined)
           return notify(isWorkspace ? 'Workspace and sessions deleted' : 'Session deleted', true)

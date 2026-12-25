@@ -191,22 +191,27 @@ test('only the owner can delete, and only from the page of dsh', async (t) => {
 const client: any = createContext({ window: { __ModuleLoader__: { load() {} } }, URL })
 runInContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), client)
 
-test('a new chat opens in the same workspace, but only when the delete closed the open page', () => {
-  const after = (sessionId: string, before: string | undefined, now: string | undefined): string[] => {
+test('a new chat opens in the same workspace, but only when the deleted session was on the page', () => {
+  const rows = [...HEADERS, { id: 'loose' }, { id: 'lost', origin: 'subagent', parentSession: 'lost' }]
+  const after = (sessionId: string, before: string | undefined, now: string | undefined, isDeleted = true): string[] => {
     let open = before
     const started: string[] = []
     const back = client.keepWorkspace({
-      sessions: { list: { getSnapshot: () => ({ byId: Object.fromEntries(['main', 'child', 'other', 'loose'].map(id => [id, { retainedBy: id === open ? { mainView: 1 } : {} }])) }) } },
-      workspaces: { list: { getSnapshot: () => ({ items: [{ workspaceId: 'first', sessionIds: ['other'] }, { workspaceId: 'second', sessionIds: ['main'] }] }) } },
+      sessions: { list: { getSnapshot: () => ({ byId: Object.fromEntries(rows.map(({ id, origin, parentSession }) => [id, { id, origin, parentId: parentSession, retainedBy: id === open ? { mainView: 1 } : {} }])) }) } },
+      workspaces: { list: { getSnapshot: () => ({ items: [{ workspaceId: 'first', sessionIds: ['other'] }, { workspaceId: 'second', sessionIds: ['main', 'side', 'fork'] }] }) } },
       uiWorkspace: { startSession: (id: string) => { started.push(id) } },
     }, sessionId)
     open = now
-    back()
+    back(isDeleted)
     return started
   }
-  assert.deepEqual(after('main', 'main', undefined), ['second'])
-  assert.deepEqual(after('main', 'child', undefined), ['second'], 'a subagent of it was open')
-  assert.deepEqual(after('main', 'other', 'other'), [], 'another session is open')
+  for (const page of ['main', 'child', 'grandchild', 'side']) {
+    assert.deepEqual(after('main', page, undefined), ['second'], page)
+    assert.deepEqual(after('main', page, page), ['second'], `${page}, and dsh has not closed the page yet`)
+  }
+  assert.deepEqual(after('main', 'main', undefined, false), ['second'], 'not deleted, but closed')
+  assert.deepEqual(after('main', 'main', 'main', false), [], 'not deleted and still open')
+  for (const page of ['other', 'fork', 'lost']) assert.deepEqual(after('main', page, page), [], `${page} is open`)
   assert.deepEqual(after('main', 'main', 'other'), [], 'the user moved on meanwhile')
   assert.deepEqual(after('main', undefined, undefined), [], 'no session was open')
   assert.deepEqual(after('loose', 'loose', undefined), [], 'it had no workspace')
