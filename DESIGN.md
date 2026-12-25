@@ -4,7 +4,7 @@ The look of Software Factory is that of the Claude desktop app: neutral gray sur
 
 ## Rules
 
-1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", the session dots, the working line, and formatted replies.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
+1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", the grid of the sidebar and its menus, the session dots, the working line, and formatted replies.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
 2. **Coral is rare.** It marks the logo, the send button, work in progress, your avatar in the sidebar and the pictures of our own tabs. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
@@ -38,6 +38,20 @@ Until you sign in to DeepSeek, the row at the bottom shows your first name inste
 The buttons below a message are 24px wide with no gap between them. Their icons are 14px, of which about 12px is drawn, with lines of 1.5px, in `muted`. The spacing, the drawn size and the lines are measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
 
 Search, view options and add, next to "Workspaces" in the sidebar, look the same. Only the magnifier is 12px, because it fills its box. The narrow sidebar and the open search field stay those of dsh.
+
+## Sidebar grid
+
+Everything in the open sidebar, from the logo to your name, stands on the same lines. `SIDEBAR_STYLE` in `src/theme.ts` holds them.
+
+- **Left:** the logo, all icons, the session dots and the avatar are centered 28px from the edge. The name of the app, all labels and your name start at 44px, 8px after a 16px icon. "Workspaces" is a heading and starts at 20px, where the icons do.
+- **Right:** the sidebar button, the buttons next to "Workspaces", the buttons on a row, the pin, the time and the pull request sign end 20px from the edge. Buttons are 24px wide with no gap, so those on a row are exactly below those of the heading.
+- **Rows:** 32px high and 2px apart, also between workspaces.
+- **Lines of icons:** 1.3px for 16px icons, as in the pull request signs of dsh, and 1.5px for the small buttons. dsh has 1px.
+- **Time of a session:** 11px on the baseline of the title. dsh has 10px, a bit higher.
+- **Hover and press:** a row takes `hover`, and `active` while you press it. A button on a row gets its own box in `active`, because the row below is already filled. The fill changes in 0.12 seconds.
+- **Menus:** icon lines of 1.3px. The account menu has the same 34px rows and 13px text as the other menus, and is at least 200px wide.
+
+The collapsed sidebar only gets the thicker lines and the fills.
 
 ## New Session
 
@@ -113,7 +127,7 @@ The last two columns say where a value comes from:
 | `selected-strong` | `#cccccc` | `#585858` | Hover on selected, disabled text | app | app |
 | `scrollbar` | `#adadad` | `#6d6d6d` | Scrollbars | app | app |
 | `scrollbar-hover` | `#8f8f8f` | `#8a8a8a` | Hover on scrollbars | derived | derived |
-| `menu` | `rgb(255 255 255 / 70%)` | `rgb(51 51 51 / 64%)` | Glass menus, with the opacity of dsh | derived | derived |
+| `menu` | `rgb(255 255 255 / 92%)` | `rgb(51 51 51 / 92%)` | Glass menus, dense enough that no text shows through | derived | derived |
 | `menu-header` | `rgb(255 255 255 / 94%)` | `rgb(51 51 51 / 94%)` | Group titles in menus | derived | derived |
 | `drop-mask` | `rgb(255 255 255 / 70%)` | `rgb(31 31 31 / 70%)` | Page cover while you drag a file | derived | derived |
 

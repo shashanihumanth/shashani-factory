@@ -29,7 +29,7 @@ export const palette: Record<string, Color> = {
   'selected-strong': { light: '#cccccc', dark: '#585858', tokens: ['dsw-alias-bg-overlay', 'dsw-alias-button-ghost-active-hover', 'dsw-alias-illustration-backing', 'dsw-alias-illustration-detail', 'dsw-alias-label-dimmed', 'dsw-alias-state-idle-primary', 'dsw-specific-guide-hero'] },
   scrollbar: { light: '#adadad', dark: '#6d6d6d', tokens: ['dsw-alias-scrollbar-bg-l1', 'dsw-alias-scrollbar-bg-l2'] },
   'scrollbar-hover': { light: '#8f8f8f', dark: '#8a8a8a', tokens: ['dsw-alias-scrollbar-hover-l1', 'dsw-alias-scrollbar-hover-l2'] },
-  menu: { light: 'rgb(255 255 255 / 70%)', dark: 'rgb(51 51 51 / 64%)', tokens: ['dsw-menu-surface-fill'] },
+  menu: { light: 'rgb(255 255 255 / 92%)', dark: 'rgb(51 51 51 / 92%)', tokens: ['dsw-menu-surface-fill'] },
   'menu-header': { light: 'rgb(255 255 255 / 94%)', dark: 'rgb(51 51 51 / 94%)', tokens: ['dsw-alias-menu-group-header-fill'] },
   'drop-mask': { light: 'rgb(255 255 255 / 70%)', dark: 'rgb(31 31 31 / 70%)', tokens: ['dsw-alias-bg-mask-drop'] },
   // Always dark
@@ -159,8 +159,46 @@ const NEW_SESSION_STYLE = [
   + '--dsw-alias-button-elevated-fill:transparent;--dsw-specific-sidebar-glass-fill:transparent;--dsw-alias-button-floating-hover:var(--dsw-alias-interactive-bg-hover);--dsw-specific-sidebar-glass-hover:var(--dsw-alias-interactive-bg-hover)}',
   `${NEW_SESSION}:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}`,
   `${NEW_SESSION} span:has(>svg){justify-content:flex-start;gap:var(--dsh-sidebar-label-gap)}`,
-  `${NEW_SESSION} svg{width:16px;height:16px;--shashani-icon-stroke:1}`,
-  '#dsw-icon-new-chat-outline-medium{stroke-width:var(--shashani-icon-stroke,1.3)}',
+  `${NEW_SESSION} svg{width:16px;height:16px}`,
+].join('')
+
+/** The left sidebar, open or collapsed. */
+const SIDEBAR = 'div:has(>div>[data-sidebar-toggle])'
+/** What fills a whole line in it. A panel such as "Plugins" paints its fill on the box around its button. */
+const ROW = ':is([role=treeitem],nav>div,button)'
+/** Pin on a panel's row, and the buttons on workspace and session rows. */
+const ROW_BUTTON = `${SIDEBAR} :is([role=treeitem] button,nav button+button)`
+
+/**
+ * One grid for the whole sidebar: icons are centered 28px from its left edge, text starts at 44px, and what stands at
+ * the end of a line stops 20px from the right edge, as far in as the icons are on the left.
+ */
+const SIDEBAR_STYLE = [
+  // dsh leaves 6px between icon and text. Its icon lines are 1px, but 1.3px in "Code review" and the pull request signs.
+  `${SIDEBAR}{--dsh-sidebar-label-gap:8px;--shashani-icon-stroke:1.3;--shashani-icon-outline:.3}`,
+  // The open folder and the three dots are filled shapes, like the folder with a plus. The see-through path is a shade.
+  ':is(#dsw-icon-folder-open-regular,#dsw-icon-ellipsis-outline-regular)>path:not([opacity]){stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
+  // Only the web version has the logo as a button in front of the toggle. The desktop apps place the toggle themselves.
+  `${SIDEBAR} button+[data-sidebar-toggle]{margin-right:6px}`,
+  // dsh moves this header 4px out of the column with a rule that outranks any short selector.
+  `${WORKSPACES}{margin-right:0!important;padding:0 7px 0 13px!important}`,
+  // Workspaces are as far apart as all other rows.
+  '[data-sidebar-list-area] [role=tree]>div+div{margin-top:2px}',
+  // The buttons on a row, below those of the header.
+  `${SIDEBAR} [role=treeitem]>span:has(button){gap:8px}`,
+  `${ROW_BUTTON}{width:24px;height:24px;border-radius:var(--dsw-radius-sm);--shashani-icon-stroke:1.5;--shashani-icon-outline:.7}`,
+  `${SIDEBAR} nav button+button{top:4px;right:4px}`,
+  `${SIDEBAR} nav button:has(+button){padding-right:9px}`,
+  // The time shares the baseline of the title.
+  '[role=treeitem][aria-selected]>span:nth-child(3)>span:first-child{position:relative;top:1px;margin-inline-end:1px;font-size:11px;font-variant-numeric:tabular-nums}',
+  // The row below is already filled, so its button takes the stronger shade.
+  `@media (hover:hover){${ROW_BUTTON}:hover{background:var(--dsw-alias-interactive-bg-active)}}`,
+  `${SIDEBAR} ${ROW}{transition:background-color .12s}`,
+  `${SIDEBAR} ${ROW}:active:not([aria-selected=true],:has(>[aria-current=page]),:has(span button:active,button+button:active)){--dsw-alias-interactive-bg-hover:var(--dsw-alias-interactive-bg-active)}`,
+  // Menus: the same lines, and the account menu with the rows of all others. Only it has these larger ones.
+  '[role=menu]{--shashani-icon-stroke:1.3}',
+  '[role=menu][role=menu]:has([data-icon=dsw-icon-settings-outline-regular]){min-width:200px}',
+  '[role=menu]:has([data-icon=dsw-icon-settings-outline-regular]) [role=menuitem]{min-height:34px;padding:6px 8px;gap:6px;font-size:13px;line-height:20px}',
 ].join('')
 
 /** Session rows and search results in the sidebar. The rows of subagents, which also show a state, have no `aria-selected`. */
@@ -197,6 +235,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: MESSAGE_ACTIONS_STYLE },
       { kind: 'style', text: WORKSPACE_ACTIONS_STYLE },
       { kind: 'style', text: NEW_SESSION_STYLE },
+      { kind: 'style', text: SIDEBAR_STYLE },
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: MARKDOWN_STYLE },
       { kind: 'style', text: BRAND_STYLE },

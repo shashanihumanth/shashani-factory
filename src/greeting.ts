@@ -55,9 +55,9 @@ const MORE = 'button[data-signed-out=true]'
 /** Every character that could end a CSS string becomes an escape. */
 const quoted = (text: string): string => `"${text.replace(/[^\p{L}\p{M}\p{N}]/gu, char => `\\${char.codePointAt(0)!.toString(16)} `)}"`
 
-/** The avatar takes the 14px of dsh's icon, so the name starts where "More" did. */
+/** The avatar takes 16px like the icons above it, so both share their center and the name starts where their text does. */
 export const userNameStyle = (name: string): string => [
   `${MORE}>*{display:none}`,
-  `${MORE}::before{content:${quoted(capitalized([...name][0]!))};display:grid;place-items:center;flex:none;width:20px;height:20px;margin:0 -3px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-button-info-fill);color:var(--dsw-alias-label-on-color);font-size:11px;font-weight:600;line-height:1}`,
+  `${MORE}::before{content:${quoted(capitalized([...name][0]!))};display:grid;place-items:center;flex:none;width:20px;height:20px;margin:0 -2px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-button-info-fill);color:var(--dsw-alias-label-on-color);font-size:11px;font-weight:600;line-height:1}`,
   `${MORE}[data-collapsed=false]::after{content:${quoted(name)};overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`,
 ].join('')
