@@ -4,7 +4,7 @@ The look of Software Factory is that of the Claude desktop app: neutral gray sur
 
 ## Rules
 
-1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
+1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", the session dots, and the working line.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
 2. **Coral is rare.** It marks the logo, the send button, work in progress, your avatar in the sidebar and the pictures of our own tabs. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
@@ -55,6 +55,16 @@ A dot of 6px in front of a session in the sidebar, and in its search results. ds
 | Failed, not seen yet | `red` | you open the session |
 
 The fade is drawn in steps, like the logo, and is off with reduced motion. Everywhere else dsh keeps its spinner and its green dot.
+
+## Working line
+
+While the agent works, dsh shows a whale tail and "Deep diving for 3s ···" below the chat. We show an orb and a phrase there. `src/working-line.ts` holds the phrases and the style, and `client.js` draws the orb.
+
+- **Orb:** 18px, 56 dots on a canvas, in `coral-text` with highlights in `coral-shimmer`. A cube of flickering bits turns slowly, a bright line moves down and presses it into a globe, the globe flashes and falls apart again. One round takes 4.5 seconds.
+- **Phrases:** 20 short nerdy jokes, in English in every language. None sounds like a real status or an error, and none has a digit. A line starts with a random one and takes another every 20 seconds, never the same one twice in a row. The time and the moving light are those of dsh.
+- **Motion:** 15 frames a second, which costs as much CPU as the logo. With reduced motion the orb is a still globe, and the phrases and the time go on.
+- **Screen readers** hear "Working" and none of the jokes.
+- If a new dsh changes this line, its own whale and text come back.
 
 ## Colors
 
