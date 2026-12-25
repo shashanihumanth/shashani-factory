@@ -1,1 +1,1 @@
-![One Shashani Factory plugin holding separate components, each with its own switch](preview.svg)
+![One Software Factory plugin holding separate components, each with its own switch](preview.svg)

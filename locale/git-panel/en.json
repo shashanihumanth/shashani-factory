@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Git panel",
-    "description": "Adds a Git section to the session panel and a Git tab to the right sidebar. The section lists every open branch of the repository with its stage, from working to CI, ready and clean up, and the latest commits. The tab shows the commit graph, and the details, files and changes of each commit. Both only show, and never change the repository. A button on stuck branches writes a request to the agent into the message box, and you send it. Pull requests and CI need the gh CLI, signed in to GitHub. It needs the Shashani Factory component on. After you switch this on or off, refresh the page."
+    "description": "Adds a Git section to the session panel and a Git tab to the right sidebar. The section lists every open branch of the repository with its stage, from working to CI, ready and clean up, and the latest commits. The tab shows the commit graph, and the details, files and changes of each commit. Both only show, and never change the repository. A button on stuck branches writes a request to the agent into the message box, and you send it. Pull requests and CI need the gh CLI, signed in to GitHub. It needs the Software Factory component on. After you switch this on or off, refresh the page."
   }
 }

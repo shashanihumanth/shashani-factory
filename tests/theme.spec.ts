@@ -231,12 +231,12 @@ test('the browser tab gets our icon, and our name at the end of every title', ()
     observe(): void {}
   }
   runInNewContext(TAB_SCRIPT, { document, MutationObserver })
-  assert.equal(document.title, 'Shashani Factory')
+  assert.equal(document.title, 'Software Factory')
   for (const { href } of links) assert.equal(decodeURIComponent(href), `data:image/svg+xml,${brand.mark}`)
 
   document.title = 'Fix DeepSeek Harness login — DeepSeek Harness'
   changed()
-  assert.equal(document.title, 'Fix DeepSeek Harness login — Shashani Factory')
+  assert.equal(document.title, 'Fix DeepSeek Harness login — Software Factory')
 })
 
 test('every style closes its blocks, nests no :has(), and reads every variable it sets', async () => {
@@ -265,9 +265,13 @@ test('the finished dot is blue, and the running dot fades only without reduced m
 
 test('every animation rule matches a part of the logo and has its keyframes', () => {
   const rules = [...BRAND_STYLE.matchAll(/\.([\w-]+)\{animation:([\w-]+)/g)]
-  assert.equal(rules.length, 2)
+  assert.equal(rules.length, 4)
   for (const [, part, keyframes] of rules) {
     assert.ok(brand.mark.includes(`class="${part}"`), part)
     assert.ok(BRAND_STYLE.includes(`@keyframes ${keyframes}{`), keyframes)
   }
+})
+
+test('the logo and the plugin icon use the coral of the theme', () => {
+  for (const svg of [brand.mark, readFileSync(new URL('../icons/shashani-factory.svg', import.meta.url), 'utf8')]) assert.ok(svg.includes(`fill="${palette.coral!.light}"`))
 })

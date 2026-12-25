@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Delete sessions",
-    "description": "Adds \"Delete session\" to the menu of a session, and \"Delete workspace and sessions\" to the menu of a workspace. Both delete for good, with the subagent sessions and side chats that belong to a session, and ask first. Running work is stopped. Your project folder, forks and attached files stay. It needs the Shashani Factory component on. After you switch this on or off, refresh the page."
+    "description": "Adds \"Delete session\" to the menu of a session, and \"Delete workspace and sessions\" to the menu of a workspace. Both delete for good, with the subagent sessions and side chats that belong to a session, and ask first. Running work is stopped. Your project folder, forks and attached files stay. It needs the Software Factory component on. After you switch this on or off, refresh the page."
   }
 }

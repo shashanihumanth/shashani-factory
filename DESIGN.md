@@ -1,11 +1,11 @@
 # Design
 
-The look of Shashani Factory is that of the Claude desktop app: neutral gray surfaces, near-black or near-white main buttons, and coral used sparingly. This file is the source of truth for color. `src/theme.ts` applies it to dsh, and a test fails when the two differ.
+The look of Software Factory is that of the Claude desktop app: neutral gray surfaces, near-black or near-white main buttons, and coral used sparingly. This file is the source of truth for color. `src/theme.ts` applies it to dsh, and a test fails when the two differ.
 
 ## Rules
 
 1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
-2. **Coral is rare.** It marks the send button, work in progress and your avatar in the sidebar. Main buttons, active tabs and focused controls are near-black or near-white.
+2. **Coral is rare.** It marks the logo, the send button, work in progress and your avatar in the sidebar. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
 5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.2 on a white `canvas`, so text uses `coral-text`. There are two exceptions. The label of the merge button in light mode reaches 3.6, because dsh shares its color with the send button. And on `selected`, which the app keeps light in dark mode, only `ink` and `secondary` reach 4.5 and all other text at least 3.
@@ -15,9 +15,9 @@ The look of Shashani Factory is that of the Claude desktop app: neutral gray sur
 
 `src/brand.ts` holds both. They take the place that dsh gives its own.
 
-- **Logo:** the robot, 24px wide in the open and the collapsed sidebar, without a shadow. The browser tab shows it still.
-- **Name:** "Shashani" in Bricolage Grotesque Bold at 18px, "Factory" in Geist Mono at 15px and 70% strength. Both are shapes in the text color, 147px wide. The narrowest sidebar has room for 175px.
-- **Motion:** a float of 1.5px every 3.2 seconds and a blink every 4.2 seconds, drawn in steps because smooth motion costs about twice the CPU. None with reduced motion.
+- **Logo:** the octopus in `coral`, 24px wide in the open and the collapsed sidebar. The browser tab and the plugin icon show it still.
+- **Name:** "Software" in Bricolage Grotesque Bold at 18px, "Factory" in Geist Mono at 15px and 70% strength. Both are shapes in the text color, 147px wide. The narrowest sidebar has room for 175px.
+- **Motion:** it sways and looks around every 6 seconds and blinks every 4.8 seconds, drawn in steps because smooth motion costs about half as much CPU again. None with reduced motion.
 
 ## Greeting
 
