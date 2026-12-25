@@ -37,8 +37,12 @@ test('an app never opens on the host name of dsh, which would send it the login 
   assert.equal(at('http://localhost:3000/a'), 'http://localhost:3000/a')
   assert.equal(at('http://localhost:3000/a', 'http://localhost:3080/'), 'http://127.0.0.1:3000/a')
   assert.equal(at('http://[::1]:3000/a'), 'http://localhost:3000/a')
-  for (const address of ['http://localhost:3080/', 'https://example.com/', 'http://localhost.example.com:3000/', 'http://localhost@example.com/', 'file:///etc/passwd', 'nonsense']) assert.equal(at(address), undefined, address)
+  for (const address of ['http://localhost:3080/', 'https://example.com/', 'http://localhost.example.com:3000/', 'http://localhost@example.com/', 'http://localhost:3000@example.com/', 'file:///etc/passwd', 'nonsense']) assert.equal(at(address), undefined, address)
   assert.equal(at('http://localhost:3000/', 'https://dsh.example.com/'), undefined)
+})
+
+test('the browser code has no fixed colors, so its icons follow the theme', () => {
+  assert.deepEqual(readFileSync(new URL('../client.js', import.meta.url), 'utf8').match(/#[\da-f]{6}\b/gi), null)
 })
 
 test('an app cannot move to another address, such as the host name of dsh', () => {

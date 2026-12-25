@@ -5,7 +5,7 @@ The look of Software Factory is that of the Claude desktop app: neutral gray sur
 ## Rules
 
 1. **Color only, apart from the logo and name, the greeting, your name in the sidebar, the buttons below a message and next to "Workspaces", "New Session", and the session dots.** All other fonts, sizes, spacing, corners and shadows stay those of dsh.
-2. **Coral is rare.** It marks the logo, the send button, work in progress and your avatar in the sidebar. Main buttons, active tabs and focused controls are near-black or near-white.
+2. **Coral is rare.** It marks the logo, the send button, work in progress, your avatar in the sidebar and the pictures of our own tabs. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
 5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.2 on a white `canvas`, so text uses `coral-text`. There are two exceptions. The label of the merge button in light mode reaches 3.6, because dsh shares its color with the send button. And on `selected`, which the app keeps light in dark mode, only `ink` and `secondary` reach 4.5 and all other text at least 3.

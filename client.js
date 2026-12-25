@@ -129,7 +129,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   const gitUrl = (sessionId, view, query = {}) => `${gitPath}?${new URLSearchParams({ session: sessionId, view, ...query })}`
 
   /** The Git icon, with the canvas, margins and bold lines of dsh's own pictures on the Start page of the sidebar. */
-  const GitArtwork = ({ size = 36, className, viewBox = '0 0 36 36' }) => h('svg', { width: size, height: size, className, viewBox, fill: 'none', stroke: '#D97757', strokeWidth: 2.5, 'aria-hidden': true },
+  const GitArtwork = ({ size = 36, className, viewBox = '0 0 36 36' }) => h('svg', { width: size, height: size, className, viewBox, fill: 'none', stroke: 'var(--dsw-alias-button-info-fill)', strokeWidth: 2.5, 'aria-hidden': true },
     h('path', { d: 'M7.5 18H15L21.6 12.2M15 18L21.6 23.8' }), h('circle', { cx: 24, cy: 10.5, r: 3 }), h('circle', { cx: 24, cy: 25.5, r: 3 }))
 
   /** Set while dsh has a right sidebar. */
@@ -154,7 +154,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
 
   const box = addMessageBox(ctx)
 
-  /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. */
+  /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. `undefined` while it loads, `null` when nothing could be read yet. */
   function useLive(url, running, isVisible = true, refreshMs = REFRESH_MS) {
     const [text, setText] = useState()
     useEffect(() => {
@@ -168,10 +168,15 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         const { signal } = request = new AbortController()
         try {
           const response = await fetch(fresh ? `${url}&fresh` : url, { signal })
-          // The same text keeps the state, so nothing is drawn again. A failure keeps what is shown.
-          if (response.ok) setText(await response.text())
+          if (!response.ok) throw new Error(`dsh answered ${response.status}`)
+          // The same text keeps the state, so nothing is drawn again.
+          setText(await response.text())
         } catch (error) {
-          if (!signal.aborted) console.warn('[shashani-factory] could not read the repository', error)
+          if (!signal.aborted) {
+            console.warn('[shashani-factory] could not read the repository', error)
+            // Keeps what is shown.
+            setText(shown => shown ?? 'null')
+          }
         }
         if (!signal.aborted) timer = setTimeout(read, refreshMs)
       }
@@ -465,7 +470,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     // A click in the panel opens this tab again with another commit.
     useEffect(() => { if (navigation.params?.commit) setSelected(navigation.params.commit) }, [navigation.revision])
     const history = useLive(gitUrl(sessionId, 'history', { limit, ...scope === 'session' && { 'session-only': '' } }), useRunning(useSessionStatus, sessionId), visible)
-    if (!history) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'Loading…'))
+    if (!history) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, history === null ? 'The repository could not be read. Trying again every few seconds.' : 'Loading…'))
     const { commits, hasMore } = history
     if (commits.length === 0) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'This folder has no Git history yet.'))
     return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-split' },
@@ -506,7 +511,9 @@ function prototypeDesigns(code) {
 }
 
 function isLocalApp(address) {
-  return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/?#]|$)/i.test(address)
+  // Parsed, because `http://localhost:80@example.com` starts like an address of this computer and leads elsewhere.
+  const { protocol, hostname, username, password } = URL.parse(address) ?? {}
+  return /^https?:$/.test(protocol) && /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(hostname) && !username && !password
 }
 
 /**
@@ -733,7 +740,7 @@ function addVisuals(ctx, require, { path: checkPath }) {
   }
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB }, Tab))
   ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: TAB }, () => h(Fragment, null,
-    h('svg', { width: 16, height: 16, viewBox: '6 6 24 24', fill: 'none', stroke: '#D97757', strokeWidth: 2.5, 'aria-hidden': true },
+    h('svg', { width: 16, height: 16, viewBox: '6 6 24 24', fill: 'none', stroke: 'var(--dsw-alias-button-info-fill)', strokeWidth: 2.5, 'aria-hidden': true },
       h('rect', { x: 8, y: 9, width: 20, height: 18, rx: 3 }), h('path', { d: 'M8 15H28M15.5 15V27' })), 'Visual')))
 }
 
