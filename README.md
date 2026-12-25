@@ -132,8 +132,9 @@ dsh can only archive a session, and its **Delete workspace** keeps the sessions.
 - A dialog first shows how many sessions go and which work is still running. There is no undo.
 - Running replies, subagents, background jobs and scheduled reminders are stopped.
 - Your project folder stays, and so do forks of a deleted session. Attached files stay on disk, because other sessions can use the same ones.
+- Long tool outputs that dsh moved to the temporary folder of your system stay too, because a fork can still use them. dsh deletes them at a start after 30 days.
 - Git worktrees are handled as when you archive: dsh removes a clean worktree that the session created and keeps its branch. A worktree with uncommitted changes stays.
-- A session that cannot be closed, for example because another dsh is using it, is not deleted. Its workspace then stays too, and you can try again.
+- A session that cannot be closed, for example because another dsh is using it, stays in the sidebar with its work stopped. Its workspace then stays too, and you can try again.
 - People you share dsh with do not see these items.
 - It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
 

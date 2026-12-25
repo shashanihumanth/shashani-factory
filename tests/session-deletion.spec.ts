@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -50,6 +50,7 @@ async function start(t: TestContext, { live = [], held = [], hasCloser = true }:
   const ctx = new Context()
   const services = {
     agents: { get: (id: string) => loaded.has(id) ? agent(id) : undefined },
+    sessionController: { resolveAgent: async (id: string) => { log.push(`load ${id}`) } },
     subagents: { drainDescendants: async () => {} },
     sessionPersistence: {
       list: async () => stored().map(header => ({ header, location: { kind: 'jsonl', path: path.join(folder(header.id), 'session.jsonl') } })),
@@ -87,7 +88,7 @@ async function start(t: TestContext, { live = [], held = [], hasCloser = true }:
     await route.handler({ method, url: `${route.path}?${query}`, headers }, response, peer)
     return { status, body: JSON.parse(body) }
   }
-  return { ctx, fiber, ask, log, removed, members, archived, pinned, cached, isWorkspace: () => isWorkspace, stored: () => stored().map(({ id }) => id), route: () => route }
+  return { ctx, fiber, ask, folder, log, removed, members, archived, pinned, cached, isWorkspace: () => isWorkspace, stored: () => stored().map(({ id }) => id), route: () => route }
 }
 
 test('a session takes subagents and side chats at every depth with it, but no forks', () => {
@@ -112,7 +113,7 @@ test('deletes a loaded session with everything that belongs to it and leaves the
   assert.deepEqual([...dsh.pinned], [])
   assert.deepEqual(dsh.removed.toSorted(), ['child', 'grandchild', 'main', 'side'])
   // Work is stopped before anything closes, and nothing is left open.
-  assert.deepEqual(dsh.log.filter(line => /^(?:archive|close)/.test(line)), ['archive main', 'archive side', 'close child', 'close main'])
+  assert.deepEqual(dsh.log.filter(line => /^(?:archive|close)/.test(line)), ['archive main', 'archive side', 'close main', 'close child'])
   assert.equal(dsh.log.filter(line => line.startsWith('release')).length, 4)
 })
 
@@ -133,10 +134,33 @@ test('a session that another dsh uses stays complete, and so does its workspace'
   assert.ok(dsh.isWorkspace())
 })
 
+test('a session that could not be deleted is closed, because dsh starts no subagents in it any more', async (t) => {
+  const dsh = await start(t, { live: ['main'], held: ['child'] })
+  assert.equal((await dsh.ask('POST', 'session=main')).body.reason, 'in-use')
+  assert.ok(dsh.log.includes('close main'))
+  // Loaded again once it is released, so that open pages show it again.
+  assert.deepEqual(dsh.log.slice(-2), ['release main', 'load main'])
+})
+
+test('a delete that fails halfway leaves nothing of the sessions that are gone', { skip: process.getuid?.() === 0 }, async (t) => {
+  const dsh = await start(t)
+  chmodSync(dsh.folder('main'), 0o500)
+  t.after(() => existsSync(dsh.folder('main')) && chmodSync(dsh.folder('main'), 0o700))
+  assert.deepEqual((await dsh.ask('POST', 'session=main')).body, { deleted: 0, failed: 1, reason: 'error' })
+  assert.deepEqual(dsh.stored(), ['main', 'fork', 'other'])
+  assert.deepEqual([...dsh.cached], ['main', 'fork', 'other'])
+  assert.deepEqual([...dsh.members], ['main', 'fork', 'other'])
+  assert.deepEqual([[...dsh.archived], [...dsh.pinned]], [['other'], ['main']])
+
+  chmodSync(dsh.folder('main'), 0o700)
+  assert.deepEqual((await dsh.ask('POST', 'session=main')).body, { deleted: 1, failed: 0 })
+  assert.deepEqual(dsh.stored(), ['fork', 'other'])
+})
+
 test('stops no work when this version of dsh cannot close a session', async (t) => {
   const dsh = await start(t, { live: ['child'], hasCloser: false })
   assert.deepEqual((await dsh.ask('POST', 'session=main')).body, { deleted: 0, failed: 1, reason: 'unsupported' })
-  assert.deepEqual(dsh.log, [])
+  assert.deepEqual(dsh.log, ['load main'])
   assert.equal(dsh.stored().length, HEADERS.length)
 })
 

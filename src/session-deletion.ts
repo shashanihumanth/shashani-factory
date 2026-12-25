@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 
 export const name = 'shashani-factory-session-deletion'
-export const inject = ['agents', 'sessionPersistence', 'sessionProjectionCache', 'subagents', 'webServer', 'workspaceRegistry']
+export const inject = ['agents', 'sessionController', 'sessionPersistence', 'sessionProjectionCache', 'subagents', 'webServer', 'workspaceRegistry']
 
 export const SESSION_DELETION_PATH = '/shashani-factory/sessions'
 /** Another site can make the browser send a plain request with the login cookie, but not one with this header. */
@@ -106,8 +106,10 @@ export function apply(ctx: Context): void {
       const query = new URL(request.url ?? '/', 'http://dsh').searchParams
       const target = { session: query.get('session') as SessionId | null, workspace: query.get('workspace') as WorkspaceId | null }
       try {
-        const roots = await rootsOf(target)
-        if (request.method === 'GET') return answer(response, roots === undefined ? 404 : 200, roots && await plan(roots))
+        if (request.method === 'GET') {
+          const roots = await rootsOf(target)
+          return answer(response, roots === undefined ? 404 : 200, roots && await plan(roots))
+        }
         if (request.method !== 'POST') return answer(response, 405)
         if (request.headers[DELETE_HEADER] === undefined) return answer(response, 403)
         // One at a time, also when two pages ask. It goes on when the page is closed.
@@ -177,6 +179,8 @@ export function apply(ctx: Context): void {
           ctx.logger.warn(error)
           result.failed++
           result.reason ??= error instanceof DeletionRefused ? error.reason : 'error'
+          // Open pages dropped it when it was closed. Loading it again brings it back.
+          await ctx.sessionController.resolveAgent(id)
         }
       }
     }
@@ -209,11 +213,12 @@ export function apply(ctx: Context): void {
         const agent = ctx.agents.get(id)
         if (agent !== undefined) await inTime(ctx.subagents.drainDescendants([agent]), id)
       }
-      // Until nothing is left that could write again. A subagent can still start before its parent is closed.
+      // Until nothing is left that could write again. Parents first: after the drain above, dsh starts no subagents in a
+      // session until it is loaded again, so it must also be closed when one of its subagents cannot be.
       for (;;) {
         const open = sessionTree(root, await readHeaders()).filter(({ id }) => !claims.has(id))
         if (open.length === 0) break
-        for (const { id } of open.reverse()) claims.set(id, await claim(id))
+        for (const { id } of open) claims.set(id, await claim(id))
       }
 
       const stored = (await ctx.sessionPersistence.list()).filter(({ header }) => claims.has(header.id))
@@ -223,23 +228,22 @@ export function apply(ctx: Context): void {
         return [id, folder]
       }))
       // Children first, so a delete that fails halfway can be repeated from the session that is left.
-      const ids = sessionTree(root, stored.map(({ header }) => header)).map(({ id }) => id).reverse()
-      for (const id of ids) await rm(folders.get(id)!, { recursive: true, force: true })
+      for (const id of [...claims.keys()].reverse()) {
+        const folder = folders.get(id)
+        if (folder !== undefined) await rm(folder, { recursive: true, force: true })
+        // Holds the title and other parts of the conversation.
+        await cache.delete(id)
+        for (const workspace of registry.list()) await workspace.detachSession(id)
+        await registry.unpinSession(id)
+        await registry.unarchiveSession(id)
+        ctx.emit('api-session/removed', id)
+      }
     } catch (error) {
       for (const id of archived) await registry.unarchiveSession(id)
       if (wasPinned) await registry.pinSession(root)
       throw error
     } finally {
       for (const handle of claims.values()) await handle?.close().catch(error => ctx.logger.warn(error))
-    }
-
-    for (const id of claims.keys()) {
-      // Holds the title and other parts of the conversation.
-      await cache.delete(id)
-      for (const workspace of registry.list()) await workspace.detachSession(id)
-      await registry.unpinSession(id)
-      await registry.unarchiveSession(id)
-      ctx.emit('api-session/removed', id)
     }
   }
 
