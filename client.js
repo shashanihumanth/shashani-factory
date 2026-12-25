@@ -78,13 +78,15 @@ function addMessageBox(ctx) {
     box.current = {
       // Only the Factory preset has the persona.
       agentName: sessionId => scope.sessions.binding(sessionId)?.session.projections.faceOf('agentPreset').getSnapshot() === 'factory' ? 'Veda' : 'the agent',
-      write: (sessionId, prompt) => {
+      /** `replaceable` lists earlier requests that this one takes the place of, when nothing else was typed. */
+      write: (sessionId, prompt, replaceable = []) => {
         const binding = scope.sessions.binding(sessionId)
         if (!binding) return
         const input = scope.conversation.input.for(binding.ctx)
         // A second click must not write it twice. Text that is already there stays.
-        const isWritten = input.state.getSnapshot().draft.includes(prompt)
-        if (!isWritten && scope.conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists: 'append' }) === 'blocked') {
+        const { draft } = input.state.getSnapshot()
+        const whenDraftExists = replaceable.includes(draft.trim()) ? 'replace' : 'append'
+        if (!draft.includes(prompt) && scope.conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists }) === 'blocked') {
           input.notify('error', 'The message box is busy. Try again in a moment.')
         }
         input.focus()
@@ -502,25 +504,41 @@ function prototypeDesigns(code) {
   })
 }
 
+function isLocalApp(address) {
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/?#]|$)/i.test(address)
+}
+
 /**
  * The address under which dsh shows an app of this computer, or undefined for any other address.
  * Browsers send the cookies of a host name to all of its ports, so on dsh's own name the app would receive dsh's login.
  */
 function appAddress(address, page) {
-  const url = URL.parse(address)
-  const isLocal = name => /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(name)
-  if (!url || !isLocal(url.hostname) || !isLocal(page.hostname) || url.port === page.port) return undefined
-  if (url.hostname === page.hostname) url.hostname = page.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+  const url = isLocalApp(address) ? URL.parse(address) : null
+  if (!url || !isLocalApp(page.href) || url.port === page.port) return undefined
+  url.hostname = page.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
   return url.href
 }
 
-/**
- * Wraps HTML of the agent for a frame with `sandbox="allow-scripts allow-forms"`. The page sits in a second frame, because
- * a page can always load another address into its own frame, and only the policy of the page around it can stop that.
- */
+function escapeAttribute(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+}
+
+/** A page that holds one frame and decides by its policy what that frame can load, also when the frame moves on by itself. */
+function framePage(policy, frame) {
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${escapeAttribute(policy)}">`
+    + `<style>html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0}</style><iframe ${frame}></iframe>`
+}
+
+/** Shows an app that can only move within its own address. Otherwise it could move to dsh's host name and receive dsh's login there. */
+function appPage(address) {
+  return framePage(`default-src 'none'; style-src 'unsafe-inline'; frame-src ${new URL(address).origin}`,
+    `sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer" src="${escapeAttribute(address)}"`)
+}
+
+/** Wraps HTML of the agent for a frame with `sandbox="allow-scripts allow-forms"`. It can load nothing and go nowhere. */
 function sealPage(html, colors) {
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'"
-  const style = `:root{${colors}}*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;padding:16px;color:var(--text);font:14px/1.5 var(--font)}a{color:var(--link)}button,input,select,textarea{color:inherit;font:inherit}`
+  const style = `:root{${colors}}*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:14px/1.5 var(--font)}a{color:var(--link)}button,input,select,textarea{color:inherit;font:inherit}`
   const script = () => {
     const send = message => parent.parent.postMessage({ shashaniVisual: message }, '*')
     addEventListener('error', ({ message }) => {
@@ -533,8 +551,8 @@ function sealPage(html, colors) {
       const link = event.target.closest?.('a[href]')
       if (!link) return
       event.preventDefault()
-      const { hash } = new URL(link.href)
-      if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'nearest' })
+      const target = link.getAttribute('href')
+      if (target.startsWith('#')) document.getElementById(target.slice(1))?.scrollIntoView({ block: 'nearest' })
     })
     addEventListener('submit', event => event.preventDefault())
     addEventListener('load', () => {
@@ -545,8 +563,7 @@ function sealPage(html, colors) {
     })
   }
   const page = `<!doctype html><meta charset="utf-8"><style>${style}</style><script>(${script})()</script>${html}`
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0}</style>`
-    + `<iframe sandbox="allow-scripts allow-forms" srcdoc="${page.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>`
+  return framePage(policy, `sandbox="allow-scripts allow-forms" srcdoc="${escapeAttribute(page)}"`)
 }
 
 /** Shows `visual` and `prototype` blocks as pages, in the reply and in a tab of the right sidebar. src/visual.ts serves the style. */
@@ -633,8 +650,8 @@ function addVisuals(ctx, require, { path: checkPath }) {
   }
 
   const APP_NOTES = {
-    stopped: 'This app is not running. Start it, or ask for it to be started, then try again.',
-    refused: 'This app does not let other pages show it. Open it in the browser instead.',
+    stopped: 'This app does not answer. Start it, or ask for it to be started, then try again.',
+    refused: 'This app cannot be shown inside another page. Open it in the browser instead.',
     elsewhere: 'Only an app on the computer that runs dsh can be shown here.',
   }
 
@@ -656,7 +673,7 @@ function addVisuals(ctx, require, { path: checkPath }) {
     if (state !== 'ready') {
       return h(Note, { text: APP_NOTES[state] }, state === 'stopped' && h(ui.Button, { variant: 'outline', size: 'sm', onClick: () => setTries(tries + 1) }, 'Try again'))
     }
-    return h(Page, { height: HEIGHT.max, isFilling }, h('iframe', { title, src: address, 'data-app': '', sandbox: 'allow-scripts allow-forms allow-same-origin', referrerPolicy: 'no-referrer' }))
+    return h(Page, { height: HEIGHT.max, isFilling }, h('iframe', { title, srcDoc: appPage(address), 'data-app': '' }))
   }
 
   const IconButton = ({ label, icon, onClick }) => h(ui.Tooltip, { label, side: 'top' },
@@ -667,31 +684,32 @@ function addVisuals(ctx, require, { path: checkPath }) {
     const designs = useMemo(() => KINDS[kind](code), [kind, code])
     const [picked, setPicked] = useState(at)
     const [error, setError] = useState()
-    const design = designs[picked] ?? designs[0]
+    const index = designs[picked] ? picked : 0
+    const design = designs[index]
     useEffect(() => setError(undefined), [design])
     if (!design) return h('section', { className: 'shashani-visual' }, h(Note, { text: 'This prototype names no page.' }))
     const isChoice = designs.length > 1
     const message = box.current
     const label = design.name ? `${title}: ${design.name}` : title
-    const page = { key: picked, title: label, sessionId, isFilling, useTheme, onError: setError }
-    const letter = String.fromCharCode(65 + designs.indexOf(design))
+    const page = { key: index, title: label, sessionId, isFilling, useTheme, onError: setError }
+    const letter = at => String.fromCharCode(65 + at)
+    const choices = designs.map(({ name }, at) => `Go with ${letter(at)}${name ? ` (${name})` : ''} for “${title}”.`)
     return h('section', { className: 'shashani-visual', 'aria-label': title, 'data-fill': isFilling ? '' : undefined },
       h('header', null,
         h('span', { className: 'shashani-visual-title', title: label }, isChoice ? title : label),
-        design.app && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/]|$)/i.test(design.app)
-          && h(IconButton, { label: 'Open in the browser', icon: ui.IconLinkOutlineRegular, onClick: () => window.open(design.app, '_blank', 'noopener,noreferrer') }),
-        !isFilling && openTab && h(IconButton, { label: 'Open in the sidebar', icon: ui.IconFullscreenOutlineRegular, onClick: () => openTab({ kind, code, title, at: designs.indexOf(design) }) })),
+        design.app && isLocalApp(design.app) && h(IconButton, { label: 'Open in the browser', icon: ui.IconLinkOutlineRegular, onClick: () => window.open(design.app, '_blank', 'noopener,noreferrer') }),
+        !isFilling && openTab && h(IconButton, { label: 'Open in the sidebar', icon: ui.IconFullscreenOutlineRegular, onClick: () => openTab({ kind, code, title, at: index }) })),
       isChoice && h('div', { className: 'shashani-visual-designs' }, h(ui.SegmentedControl, {
-        id, value: String(designs.indexOf(design)), label: 'Designs', onChange: value => setPicked(Number(value)),
-        options: designs.map(({ name }, index) => ({ value: String(index), label: name || `Design ${String.fromCharCode(65 + index)}` })),
+        id, value: String(index), label: 'Designs', onChange: value => setPicked(Number(value)),
+        options: designs.map(({ name }, at) => ({ value: String(at), label: name || `Design ${letter(at)}` })),
       })),
-      h('div', { style: { display: 'contents' }, ...isChoice && { id: `${id}-${designs.indexOf(design)}-panel`, role: 'tabpanel', 'aria-labelledby': `${id}-${designs.indexOf(design)}` } },
+      h('div', { style: { display: 'contents' }, ...isChoice && { id: `${id}-${index}-panel`, role: 'tabpanel', 'aria-labelledby': `${id}-${index}` } },
         design.app ? h(AppPage, { ...page, app: design.app }) : design.file ? h(FilePage, { ...page, file: design.file }) : h(SealedPage, { ...page, html: design.html })),
       error && h(Note, { text: `Something in this page does not work: ${error}` }, message && h(ui.Button, {
         variant: 'outline', size: 'sm', onClick: () => message.write(sessionId, `“${label}” does not work: ${error} Fix it and show it again.`),
       }, `Ask ${message.agentName(sessionId)} to fix`)),
       isChoice && message && h('footer', null, h(ui.Button, {
-        variant: 'primary', size: 'sm', onClick: () => message.write(sessionId, `Go with ${letter}${design.name ? ` (${design.name})` : ''} for “${title}”.`),
+        variant: 'primary', size: 'sm', onClick: () => message.write(sessionId, choices[index], choices),
       }, 'Choose this design')))
   }
 

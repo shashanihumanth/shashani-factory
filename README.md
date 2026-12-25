@@ -102,7 +102,7 @@ Lets the agent draw in the chat. Mockups, diagrams and prototypes appear in the 
 
 In the Factory preset, Veda draws when you ask to see something, ask what it will look like, or say that you cannot picture it. When you only hesitate, she offers to draw and waits. Other presets show drawings too, but their agents are not told how to make them.
 
-- When the design is open, she draws several, and each has a tab. **Choose this design** writes your choice into the message box. You can add to it, such as "but with the header of the first one", and send it.
+- When the design is open, she draws several, and each has a tab. **Choose this design** writes your choice into the message box, in place of an earlier choice if you typed nothing else. You can add to it, such as "but with the header of the first one", and send it.
 - The arrows open the page larger in the right sidebar. After you reload the browser, open it again from the chat.
 - A screen of your project takes its colors, fonts and spacing from your code. Everything else uses the colors of the chat, in light and dark.
 - A drawn page is sealed: it cannot reach the internet, dsh or your files. When something in it does not work, the card says so and has a button that asks for a fix.
@@ -112,8 +112,8 @@ Prototypes from the `prototype` skill run in the chat too:
 
 ![A running prototype with three designs, in the chat and in the right sidebar](docs/images/prototype-dark.png)
 
-- Screen designs are shown live from your app, while it runs on the same computer as dsh. An app that stopped, or that does not let other pages show it, gets a message instead.
-- To keep your dsh login away from the app, it opens under the other name of your computer: `localhost` instead of `127.0.0.1`, or the reverse. Because of that, most apps show you as signed out there. **Open in the browser** shows the app at its own address.
+- Screen designs are shown live from your app, while it runs on the same computer as dsh. An app that does not answer within 30 seconds, or that cannot be shown inside another page, gets a message instead.
+- To keep your dsh login away from the app, it opens under the other name of your computer: `localhost` instead of `127.0.0.1`, or the reverse, and it cannot move to another address. Because of that, most apps show you as signed out there, and signing in through another site does not work. **Open in the browser** shows the app at its own address.
 - It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
 
 ### Theme

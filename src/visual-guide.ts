@@ -27,7 +27,7 @@ How to draw:
 - Make the main controls work with a short script. Use made-up data and label it "Sample data".
 - It must fit any width from 340px up, without a fixed height. Show a dialog as part of the page, not with \`position: fixed\`.
 - For a screen of the user's project, first read its styles and components, and use its real colors, fonts and spacing, with \`color-scheme\` set to match. For anything else use the colors of the chat, which follow light and dark: \`var(--bg)\`, \`var(--surface)\`, \`var(--text)\`, \`var(--muted)\`, \`var(--line)\`, \`var(--accent)\`, \`var(--on-accent)\`, \`var(--green)\`, \`var(--red)\`, \`var(--amber)\`.
-- Draw one design when it is clear what is wanted. When it is open, draw three with different layouts in the same block. Put a line \`<!-- design: Sidebar layout -->\` with a short name before each one. Only the styles they share come before the first such line. Each design is shown alone, so its script must be in its own part and use only its own elements.
+- Draw one design when it is clear what is wanted. When it is open, draw three with different layouts in the same block. Put a line \`<!-- design: Sidebar layout -->\` with a short name before each one. The user gets a tab for each, so do not draw a switcher, and hide nothing until it is picked. Only the styles they share come before the first such line. Each design is shown alone, so its script must be in its own part and use only its own elements.
 - Outside the block, say in one or two sentences what to look at. Do not explain the code.
 - For a change, draw the whole page again in a new block.
 
