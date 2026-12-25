@@ -35,7 +35,11 @@ Until you sign in to DeepSeek, the row at the bottom shows your first name inste
 
 ## Message buttons
 
-The buttons below a message are 24px wide with no gap between them. Their icons are 14px, of which about 12px is drawn, with lines of 1.5px, in `muted`. The spacing, the drawn size and the lines are measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button gets the same icon.
+The buttons below a message are 24px wide with no gap between them. Their icons are 14px, of which about 12px is drawn, with lines of 1.5px, in `muted`. The spacing, the drawn size and the lines are measured in the app. dsh has 28px buttons, gaps of 8px and lines of 1px, which look fainter in the same gray. The usage button is as high, with the same icon 6px before its text.
+
+- **Alignment:** the first icon starts where the reply starts, and the copy icon below your own message ends at the edge of the message. Both rows show the time in 12px.
+- **Hover and press:** the icon turns from `muted` to `ink` on a `hover` box, which becomes `active` while you press. The change takes 0.12 seconds.
+- **Chosen:** your rating and the open usage window stay in `ink`. A button that is not available does not react.
 
 Search, view options and add, next to "Workspaces" in the sidebar, look the same. Only the magnifier is 12px, because it fills its box. The narrow sidebar and the open search field stay those of dsh.
 
