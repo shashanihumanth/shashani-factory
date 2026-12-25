@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-working-directory'
 import { MAX_COMMITS, readChecks, readCommit, readDiff, readFile, readHistory } from './commits.ts'
 import { type PullRequests, readOpenWork, readPullRequests, type Run } from './open-work.ts'
 import { runCommand } from './run-command.ts'
+import { pair } from './theme.ts'
 
 export const name = 'shashani-factory-git-panel'
 export const inject = ['agents', 'sandbox', 'sandboxPolicy', 'sessionController', 'subprocess', 'webServer', 'workingDirectory']
@@ -18,8 +19,8 @@ const COMMAND_TIMEOUT_MS = 10_000
 const PULL_REQUESTS_MS = 30_000
 const FRESH_PULL_REQUESTS_MS = 2_000
 
-/** The colors of the lanes. The first is the default branch. Red stays for failures. */
-const LANES = ['link', 'state-success-primary', 'state-warn-primary', 'state-done-primary', 'label-deep-diving']
+/** The colors of the lanes. The first is the default branch. None is a status color. client.js repeats the others. */
+const LANES = ['var(--dsw-alias-link)', pair('graph-teal'), pair('graph-pink'), 'var(--dsw-alias-label-tertiary)']
 
 /** Rows, focus and hover of the panel come from dsh. This adds the stages, the tickets, the graph tab and the motion. */
 export const GIT_PANEL_STYLE = [
@@ -55,12 +56,17 @@ export const GIT_PANEL_STYLE = [
   '.shashani-git-graph>button>svg{flex:none;width:var(--graph);overflow:hidden}',
   '.shashani-git-graph path{fill:none;stroke:var(--lane);stroke-width:1.5}',
   '.shashani-git-graph circle{fill:var(--lane)}',
-  ...LANES.map((token, color) => `.shashani-git-tab [data-color="${color}"]{--lane:var(--dsw-alias-${token})}`),
-  '.shashani-git-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  ...LANES.map((token, color) => `.shashani-git-tab [data-color="${color}"]{--lane:${token}}`),
+  '.shashani-git-title{flex:1;min-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.shashani-git-quiet{color:var(--dsw-alias-label-tertiary);font-size:12px}',
-  '.shashani-git-label{display:inline-flex;flex:none;align-items:center;gap:3px;box-sizing:border-box;max-width:160px;height:18px;padding:0 5px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);border-radius:4px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;text-overflow:ellipsis;white-space:nowrap}',
-  '.shashani-git-label[data-color]{border-color:currentColor;color:var(--lane)}',
-  '.shashani-git-label[data-current]{background:var(--dsw-alias-interactive-bg-hover);font-weight:600}',
+  '.shashani-git-graph>[aria-pressed=true] .shashani-git-quiet{color:var(--dsw-alias-label-secondary)}',
+  '.shashani-git-label{display:inline-flex;flex:0 1 auto;min-width:0;align-items:center;gap:3px;box-sizing:border-box;max-width:160px;height:18px;padding:0 5px;overflow:hidden;border:1px solid var(--dsw-alias-border-l3);border-radius:4px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;white-space:nowrap}',
+  '.shashani-git-label>span:last-child{overflow:hidden;text-overflow:ellipsis}',
+  '.shashani-git-label[data-current]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font-weight:600}',
+  '.shashani-git-named{display:inline-flex;flex:none}',
+  // A narrow graph has room for one label.
+  '.shashani-git-tab [data-when=narrow]{display:none}',
+  '@container (max-width:479px){.shashani-git-graph .shashani-git-label~.shashani-git-label,.shashani-git-tab [data-when=wide]{display:none}.shashani-git-tab [data-when=narrow]{display:inline}}',
   '.shashani-git-details h3{margin:4px 0 8px;font-size:14px;font-weight:600;line-height:20px;overflow-wrap:anywhere}',
   '.shashani-git-details p{margin:8px 0;color:var(--dsw-alias-label-secondary);line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}',
   '.shashani-git-details a{color:var(--dsw-alias-link)}',
@@ -80,6 +86,9 @@ export const GIT_PANEL_STYLE = [
   '.shashani-git-changes>:first-child{color:var(--dsw-alias-state-success-primary)}',
   '.shashani-git-changes>:last-child{color:var(--dsw-alias-state-error-primary)}',
   '.shashani-git-picker{display:flex;align-items:center;gap:6px;max-width:100%;height:28px;margin-bottom:8px;padding:0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:none;color:inherit;cursor:pointer}',
+
+  // High contrast removes the background that marks these rows.
+  '@media (forced-colors:active){:is(.shashani-git [aria-current],.shashani-git-graph>[aria-pressed=true]){outline:1px solid Highlight;outline-offset:-1px}}',
 
   // The dot is drawn in steps, because smooth motion costs about twice the CPU.
   '@media (prefers-reduced-motion:no-preference){',

@@ -8,14 +8,14 @@ The look of Software Factory is that of the Claude desktop app: neutral gray sur
 2. **Coral is rare.** It marks the logo, the send button, work in progress, your avatar in the sidebar and the pictures of our own tabs. Main buttons, active tabs and focused controls are near-black or near-white.
 3. **Links are blue**, not coral, so they never look like a status.
 4. **Color is never the only signal.** Coral and red are close to each other, so a state also needs an icon or a word.
-5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.2 on a white `canvas`, so text uses `coral-text`. There are two exceptions. The label of the merge button in light mode reaches 3.6, because dsh shares its color with the send button. And on `selected`, which the app keeps light in dark mode, only `ink` and `secondary` reach 4.5 and all other text at least 3.
-6. **Our own interface uses the tokens of dsh**, such as `var(--dsw-alias-label-primary)`, and never a color value. It then follows the mode, and still works when the theme is off.
+5. **Text has a contrast of at least 4.5** on every surface it can sit on, and icons at least 3. `coral` reaches only 3.2 on a white `canvas`, so text uses `coral-text`. There is one exception: the label of the merge button in light mode reaches 3.6, because dsh shares its color with the send button. On selected and pressed rows, which the app keeps light in dark mode, only `ink` and `secondary` reach 4.5, so quiet text there uses `secondary`. Other colors reach at least 3 and are only for icons and lines.
+6. **Our own interface uses the tokens of dsh**, such as `var(--dsw-alias-label-primary)`, and never a color value. It then follows the mode, and still works when the theme is off. Only the lines of the commit graph bring their own colors, `graph-teal` and `graph-pink`, because every other color of dsh stands for a state.
 
 ## Logo and name
 
 `src/brand.ts` holds both. They take the place that dsh gives its own.
 
-- **Logo:** the octopus in `coral`, 24px wide in the open and the collapsed sidebar. The browser tab and the plugin icon show it still.
+- **Logo:** the octopus in `coral`, 24px wide in the open and the collapsed sidebar. It sways, looks around and blinks once when it appears, for 4.8 seconds, and again while the pointer is on it. With reduced motion, in the browser tab and as the plugin icon it stays still.
 - **Name:** "Software" in Bricolage Grotesque Bold at 18px, "Factory" in Geist Mono at 15px and 70% strength. Both are shapes in the text color, 147px wide. The narrowest sidebar has room for 175px.
 - **Motion:** it sways and looks around every 6 seconds and blinks every 4.8 seconds, drawn in steps because smooth motion costs about half as much CPU again. None with reduced motion.
 
@@ -45,16 +45,20 @@ In the open sidebar, "New Session" is a plain row like "Plugins" below it: the s
 
 ## Session dots
 
-A dot of 6px in front of a session in the sidebar, and in its search results. dsh decides the state; `src/theme.ts` only draws it.
+A dot of 6px in front of a session in the sidebar, and in its search results. A failed session has a cross of 8px, because red and blue are equally bright and hard to tell apart for some people. dsh decides the state; `src/theme.ts` only draws it.
 
-| State | Color | Goes away when |
+| State | Look | Goes away when |
 |---|---|---|
 | Running | `muted`, fades to 25% and back every 2 seconds | the work stops |
 | Needs an approval, an answer or a plan review | `warning` | you respond |
 | Finished and not seen yet, or marked as unread | `link` | you open the session |
-| Failed, not seen yet | `red` | you open the session |
+| Failed, not seen yet | `red` cross | you open the session |
 
-The fade is drawn in steps, like the logo, and is off with reduced motion. Everywhere else dsh keeps its spinner and its green dot.
+The fade is drawn in steps, like the motion of the logo, and is off with reduced motion. Everywhere else dsh keeps its spinner and its green dot.
+
+## Commit graph
+
+The line of the default branch is `link`. The others take turns with `graph-teal`, `graph-pink` and `muted`. None is a status color, so a line never looks like Ready or CI failed. The labels of branches are neutral, and this session's is bold with a check. A graph narrower than 480px shows one label per commit, and a long name ends in "…".
 
 ## Working line
 
@@ -63,7 +67,7 @@ While the agent works, dsh shows a whale tail and "Deep diving for 3s ···" be
 - **Orb:** 18px, 56 dots on a canvas, in `coral-text` with highlights in `coral-shimmer`. A cube of flickering bits turns slowly, a bright line moves down and presses it into a globe, the globe flashes and falls apart again. One round takes 4.5 seconds.
 - **Text:** `muted`, the gray of the app, with a moving light in `ink`. Only the orb is coral.
 - **Phrases:** 20 short nerdy jokes, in English in every language. None sounds like a real status or an error, and none has a digit. A line starts with a random one and takes another every 20 seconds, never the same one twice in a row. The time and the moving light are those of dsh.
-- **Motion:** 15 frames a second, which costs as much CPU as the logo. With reduced motion the orb is a still globe, and the phrases and the time go on.
+- **Motion:** 15 frames a second, which costs as much CPU as the logo while it moves. With reduced motion the orb is a still globe, and the phrases and the time go on.
 - **Screen readers** hear "Working" and none of the jokes.
 - If a new dsh changes this line, its own whale and text come back.
 
@@ -139,6 +143,13 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 | `thumb` | `#ffffff` | `#ffffff` | Knob of a switch | app | app |
 | `switch-on` | `#2a7cdf` | `#2a7cdf` | A switch that is on | app | app |
 | `switch-off` | `#d0d0d0` | `#505050` | A switch that is off | app | app |
+
+### Commit graph
+
+| Name | Light | Dark | Use | Light from | Dark from |
+|---|---|---|---|---|---|
+| `graph-teal` | `#0b7480` | `#4cc3cf` | Lines of branches | derived | derived |
+| `graph-pink` | `#b03a8c` | `#ee88cd` | Lines of branches | derived | derived |
 
 ### Accent and links
 
@@ -244,6 +255,7 @@ dsh uses some tokens for two jobs. `src/theme.ts` changes these inside one eleme
 | The knob of a switch that is on | `dsw-alias-label-primary-foreground` | `thumb` |
 | The word "Recommended" in a question | `dsw-alias-button-info-fill` | `link` |
 | The selected sidebar row | `dsw-alias-interactive-bg-hover` | `selected` |
+| The time in the selected session row | `dsw-alias-label-tertiary` | `secondary` |
 | The dot of a finished session in the sidebar | `dsw-alias-state-success-primary` | `link` |
 
 ### Left alone

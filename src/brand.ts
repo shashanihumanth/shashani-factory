@@ -23,15 +23,16 @@ const NAME = `<svg viewBox="0 0 147 24" width="147" height="24" fill="currentCol
 export const brand = { mark: MARK, name: NAME }
 
 /**
- * An animation that never stops makes the browser draw every frame. `steps()` draws less often, which saves about a
- * third of the CPU.
+ * Moves once when it appears, for under 5 seconds, and again while the pointer is on it. An animation that never stops
+ * distracts, and makes the browser draw every frame. `steps()` draws less often, which saves about a third of the CPU.
  */
 export const BRAND_STYLE = [
   '@media (prefers-reduced-motion:no-preference){',
-  '.shashani-body{animation:shashani-sway 6s steps(6) infinite;transform-box:fill-box;transform-origin:center bottom}',
-  '.shashani-eyes{animation:shashani-blink 4.8s steps(1) infinite;transform-box:fill-box;transform-origin:center}',
-  '.shashani-pupil-left{animation:shashani-look-left 6s steps(6) infinite}',
-  '.shashani-pupil-right{animation:shashani-look-right 6s steps(6) infinite}',
+  '.shashani-body{animation:shashani-sway 4.8s steps(6);transform-box:fill-box;transform-origin:center bottom}',
+  '.shashani-eyes{animation:shashani-blink 4.8s steps(1);transform-box:fill-box;transform-origin:center}',
+  '.shashani-pupil-left{animation:shashani-look-left 4.8s steps(6)}',
+  '.shashani-pupil-right{animation:shashani-look-right 4.8s steps(6)}',
+  'svg:hover [class^=shashani-]{animation-iteration-count:infinite}',
   '}',
   '@keyframes shashani-sway{0%,14%,100%{transform:translate(0,0) rotate(0)}22%,40%{transform:translate(.65px,-.25px) rotate(2.6deg)}48%,66%{transform:translate(-.65px,-.15px) rotate(-2.4deg)}74%,88%{transform:translate(.15px,-.45px) rotate(.8deg)}}',
   '@keyframes shashani-blink{0%,100%{transform:none}91%{transform:none;animation-timing-function:steps(6)}94%{transform:scaleY(.1)}96%{transform:scaleY(.1);animation-timing-function:steps(6)}}',

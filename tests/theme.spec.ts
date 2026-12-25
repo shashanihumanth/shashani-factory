@@ -75,6 +75,12 @@ for (const mode of ['light', 'dark'] as const) {
       const hovered = over(palette.hover![mode], palette[surface]![mode])
       for (const text of texts) assert.ok(contrast(palette[text]![mode], hovered) >= 4.5, `${text} on hovered ${surface}`)
     }
+    // The selected row of the commit graph.
+    const pressed = over(palette.active![mode], palette.canvas![mode])
+    for (const text of ['ink', 'secondary']) assert.ok(contrast(palette[text]![mode], pressed) >= 4.5, `${text} on pressed`)
+    for (const line of ['link', 'graph-teal', 'graph-pink', 'muted']) {
+      for (const base of [palette.canvas![mode], pressed]) assert.ok(contrast(palette[line]![mode], base) >= 3, `${line} on ${base}`)
+    }
     for (const text of texts) assert.ok(contrast(palette[text]![mode], palette.selected![mode]) >= 3, `${text} on selected`)
     // Icons need 3. The send arrow and the knob of a switch are white.
     for (const fill of ['coral', 'switch-on']) assert.ok(contrast('#ffffff', palette[fill]![mode]) >= 3, fill)
@@ -131,6 +137,7 @@ test('the page gets the colors, logo and name while the component is on, and non
     '[role=switch][aria-checked=true]{--dsw-alias-brand-primary:light-dark(#2a7cdf,#2a7cdf);--dsw-alias-label-primary-foreground:light-dark(#ffffff,#ffffff)}',
     '[data-option-line]{--dsw-alias-button-info-fill:light-dark(#1d5fa8,#6aaaf1)}',
     '[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:light-dark(#e1e1e1,#454545)}',
+    '[role=treeitem][aria-selected=true]{--dsw-alias-label-tertiary:light-dark(#545454,#c4c4c4)}',
   ].join(''))
   assert.deepEqual(runClient(table[0].value), [
     ['shashani-factory/theme', tokens],
@@ -258,8 +265,9 @@ test('every style closes its blocks, nests no :has(), and reads every variable i
   assert.deepEqual(set, found(/var\((--shashani-[\w-]+)/g))
 })
 
-test('the finished dot is blue, and the running dot fades only without reduced motion', () => {
+test('the finished dot is blue, the failed one is a cross, and the running dot fades only without reduced motion', () => {
   assert.match(theme.SESSION_DOT_STYLE, /\[data-state=done\]\{--dsw-alias-state-success-primary:light-dark\(#1d5fa8,#6aaaf1\)\}/)
+  assert.match(theme.SESSION_DOT_STYLE, /\[data-state=error\]::after\{[^}]*clip-path:polygon/)
   const [before, motion] = theme.SESSION_DOT_STYLE.split('@media (prefers-reduced-motion:no-preference)')
   assert.doesNotMatch(before!, /animation/)
   const [, keyframes] = /animation:([\w-]+)/.exec(motion!)!
@@ -269,6 +277,9 @@ test('the finished dot is blue, and the running dot fades only without reduced m
 test('every animation rule matches a part of the logo and has its keyframes', () => {
   const rules = [...BRAND_STYLE.matchAll(/\.([\w-]+)\{animation:([\w-]+)/g)]
   assert.equal(rules.length, 4)
+  // Moves by itself for less than 5 seconds, and longer only under the pointer.
+  for (const [, seconds] of BRAND_STYLE.matchAll(/animation:[\w-]+ ([\d.]+)s/g)) assert.ok(Number(seconds) < 5)
+  assert.deepEqual(BRAND_STYLE.match(/[^}]*infinite/g), ['svg:hover [class^=shashani-]{animation-iteration-count:infinite'])
   for (const [, part, keyframes] of rules) {
     assert.ok(brand.mark.includes(`class="${part}"`), part)
     assert.ok(BRAND_STYLE.includes(`@keyframes ${keyframes}{`), keyframes)
