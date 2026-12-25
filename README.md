@@ -131,6 +131,7 @@ dsh can only archive a session, and its **Delete workspace** keeps the sessions.
 
 - A dialog first shows how many sessions go and which work is still running. There is no undo.
 - Running replies, subagents, background jobs and scheduled reminders are stopped.
+- If the deleted session was open, a new chat opens in the same workspace.
 - Your project folder stays, and so do forks of a deleted session. Attached files stay on disk, because other sessions can use the same ones.
 - Long tool outputs that dsh moved to the temporary folder of your system stay too, because a fork can still use them. dsh deletes them at a start after 30 days.
 - Git worktrees are handled as when you archive: dsh removes a clean worktree that the session created and keeps its branch. A worktree with uncommitted changes stays.

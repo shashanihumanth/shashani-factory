@@ -188,9 +188,31 @@ test('only the owner can delete, and only from the page of dsh', async (t) => {
   assert.deepEqual(page(OWNER), [])
 })
 
+const client: any = createContext({ window: { __ModuleLoader__: { load() {} } }, URL })
+runInContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), client)
+
+test('a new chat opens in the same workspace, but only when the delete closed the open page', () => {
+  const after = (sessionId: string, before: string | undefined, now: string | undefined): string[] => {
+    let open = before
+    const started: string[] = []
+    const back = client.keepWorkspace({
+      sessions: { list: { getSnapshot: () => ({ byId: Object.fromEntries(['main', 'child', 'other', 'loose'].map(id => [id, { retainedBy: id === open ? { mainView: 1 } : {} }])) }) } },
+      workspaces: { list: { getSnapshot: () => ({ items: [{ workspaceId: 'first', sessionIds: ['other'] }, { workspaceId: 'second', sessionIds: ['main'] }] }) } },
+      uiWorkspace: { startSession: (id: string) => { started.push(id) } },
+    }, sessionId)
+    open = now
+    back()
+    return started
+  }
+  assert.deepEqual(after('main', 'main', undefined), ['second'])
+  assert.deepEqual(after('main', 'child', undefined), ['second'], 'a subagent of it was open')
+  assert.deepEqual(after('main', 'other', 'other'), [], 'another session is open')
+  assert.deepEqual(after('main', 'main', 'other'), [], 'the user moved on meanwhile')
+  assert.deepEqual(after('main', undefined, undefined), [], 'no session was open')
+  assert.deepEqual(after('loose', 'loose', undefined), [], 'it had no workspace')
+})
+
 test('the dialog says what is deleted and what is stopped', () => {
-  const client: any = createContext({ window: { __ModuleLoader__: { load() {} } }, URL })
-  runInContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), client)
   const counts = (sessions: number, subagents: number, sideChats: number): string => client.deletionCounts({ sessions, subagents, sideChats })
   assert.equal(counts(1, 0, 0), '1 session')
   assert.equal(counts(4, 52, 0), '4 sessions and 52 subagent sessions')

@@ -79,6 +79,8 @@ jobs:
           grep -q 'shell\.overlay' dsh-client-ui-context-menu/lib/client.js
           grep -q 'afterContent' dsh-client-ui-context-menu/lib/client.js
           grep -q '"workspace\.delete":' dsh-client-ui-workspace/lib/client.js
+          grep -q 'startSession(workspaceId' dsh-client-ui-workspace/lib/client.js
+          grep -q 'mainView' dsh-client-ui-workspace/lib/client.js
           for part in $(grep -o '\bui\.[A-Za-z]*' "$GITHUB_WORKSPACE/client.js" | sort -u | cut -d. -f2); do grep -q "\b$part\b" dsh-client-ui-primitives/lib/client.js; done
       - name: Install the package into the web profile and check that every component activates
         run: |
