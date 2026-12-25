@@ -111,22 +111,35 @@ const SCOPED_STYLE = [
   `[role=treeitem][aria-selected=true]{--dsw-alias-label-tertiary:${pair('secondary')}}`,
 ].join('')
 
-/** Copy, like, read aloud and branch below a message, but not the usage button, which has a text label. */
-const ACTION = 'div[data-clock][data-clock] button:not([aria-expanded])'
+/** The row below a message. The doubled attribute outranks dsh's own rules, which load later. */
+const MESSAGE_ROW = 'div[data-clock][data-clock]'
+/** Copy, like, read aloud and branch in it, but not the usage button, which has a text label. */
+const ACTION = `${MESSAGE_ROW} button:not([aria-expanded])`
+const USAGE = `${MESSAGE_ROW} button[aria-expanded]`
 const scaled = (px: number): string => `calc(${px}px + var(--dsh-content-font-delta,0px))`
 
 /**
- * The buttons below a message, as close together and with lines as thick as in the Claude app. The doubled attribute
- * outranks dsh's own rules, which load later. The margin keeps the first icon in line with the text above it. dsh
- * draws icons from shared symbols that only an inherited variable can reach; other icons keep its 1px. The Workspaces
- * buttons below use the same variable.
+ * The buttons below a message, as close together and with lines as thick as in the Claude app. The
+ * margins keep the first icon in line with the text above it, and the last one with the edge of your message. dsh icons from shared symbols that only an inherited variable can reach; other icons keep its 1px. The Workspaces buttons
+ * below use the same variable.
  */
 const MESSAGE_ACTIONS_STYLE = [
-  'div[data-clock][data-clock]{gap:0}',
+  `${MESSAGE_ROW}{gap:0}`,
   `${ACTION}{width:${scaled(24)};height:${scaled(24)};padding:0}`,
-  `div[data-clock][data-clock] button[type] svg{width:${scaled(14)};height:${scaled(14)};--shashani-icon-stroke:1.5}`,
+  `${MESSAGE_ROW} button[type] svg{width:${scaled(14)};height:${scaled(14)};--shashani-icon-stroke:1.5;--shashani-icon-outline:.7}`,
+  `${USAGE}{height:${scaled(24)};padding:0 6px;gap:6px}`,
+  // On a phone dsh hides the label of the usage button.
+  `@media (max-width:480px){${USAGE}{width:${scaled(24)};padding:0}}`,
+  // The time next to your message looks like the one next to a reply.
+  `${MESSAGE_ROW}>span:first-child{padding-right:6px;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px)}`,
+  `${MESSAGE_ROW} button{transition:background-color .12s,color .12s}`,
+  `@media (hover:hover){${MESSAGE_ROW} button:hover:not(:disabled,[aria-disabled=true]){color:var(--dsw-alias-label-primary)}}`,
+  `${MESSAGE_ROW} button:active:not(:disabled,[aria-disabled=true]){background:var(--dsw-alias-interactive-bg-active)}`,
+  // Your rating and the open usage window stand out from the buttons at rest.
+  `${MESSAGE_ROW} :is([aria-pressed=true],[aria-expanded=true]){color:var(--dsw-alias-label-primary)}`,
   'symbol[id^=dsw-icon-][id$=-regular]{stroke-width:var(--shashani-icon-stroke,1)}',
-  '[data-turn-tail]>div[data-clock][data-clock]{margin-left:-5px}',
+  `[data-turn-tail]>${MESSAGE_ROW}{margin-left:-5px}`,
+  'div[data-clock=start]{margin-right:-5px}',
 ].join('')
 
 /** The open sidebar, whose search field takes no focus until it opens. The narrow sidebar has no field. */
@@ -176,8 +189,9 @@ const ROW_BUTTON = `${SIDEBAR} :is([role=treeitem] button,nav button+button)`
 const SIDEBAR_STYLE = [
   // dsh leaves 6px between icon and text. Its icon lines are 1px, but 1.3px in "Code review" and the pull request signs.
   `${SIDEBAR}{--dsh-sidebar-label-gap:8px;--shashani-icon-stroke:1.3;--shashani-icon-outline:.3}`,
-  // The open folder and the three dots are filled shapes, like the folder with a plus. The see-through path is a shade.
-  ':is(#dsw-icon-folder-open-regular,#dsw-icon-ellipsis-outline-regular)>path:not([opacity]){stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
+  // The open folder, the three dots and the back sheet of the copy icon are filled shapes, like the folder with a plus.
+  // The see-through path is a shade.
+  ':is(#dsw-icon-folder-open-regular,#dsw-icon-ellipsis-outline-regular,#dsw-icon-copy-outline-regular)>path:not([opacity]){stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
   // Only the web version has the logo as a button in front of the toggle. The desktop apps place the toggle themselves.
   `${SIDEBAR} button+[data-sidebar-toggle]{margin-right:6px}`,
   // dsh moves this header 4px out of the column with a rule that outranks any short selector.

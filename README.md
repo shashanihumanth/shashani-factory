@@ -154,7 +154,7 @@ Gives dsh the colors of the Claude desktop app, the Software Factory logo and na
 - The new session page asks "What's up next, Humanth?" with your own name, in English, instead of showing the whales, the headline and the Preview badge of dsh.
 - The name is the first name of your DeepSeek account. Without one, it is the first name of the account that runs dsh on your computer, or its login name. On Windows it is always the login name.
 - Until you sign in to DeepSeek, that name also replaces "More" at the bottom of the sidebar. The menu behind it is the same. People you share dsh with do not see the name of your computer account.
-- The buttons below a message, and those next to "Workspaces" in the sidebar, sit closer together and have thicker lines, as in the Claude desktop app.
+- The buttons below a message, and those next to "Workspaces" in the sidebar, sit closer together and have thicker lines, as in the Claude desktop app. Those below a message line up with its edge, light up when you point at them, and keep your rating bright.
 - "New Session" is a plain row like "Plugins", not a raised button.
 - Everything in the sidebar, from the logo to your name, lines up on both sides, with the same distance between all rows. Icons have lines of the same thickness, rows and their buttons react when you point at or press them, and no text shines through the menus.
 - Sessions in the sidebar show a dot: fading gray while running, amber when one needs you and blue when finished. A failed one shows a red cross. Blue and red go away when you open the session.
