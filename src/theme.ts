@@ -3,7 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
 import { GREETING_STYLE, userName, userNameStyle } from './greeting.ts'
-import { WORKING_LINE_STYLE, WORKING_PHRASES } from './working-line.ts'
+import { WORKING_PHRASES, workingLineStyle } from './working-line.ts'
 
 export const name = 'shashani-factory-theme'
 
@@ -50,13 +50,13 @@ export const palette: Record<string, Color> = {
   active: { light: 'rgb(0 0 0 / 10%)', dark: 'rgb(255 255 255 / 14%)', tokens: ['dsw-alias-interactive-bg-active'] },
   'hover-strong': { light: 'rgb(0 0 0 / 14%)', dark: 'rgb(255 255 255 / 24%)', tokens: ['dsw-alias-interactive-bg-hover-accent'] },
   // Text and main buttons
-  ink: { light: '#181818', dark: '#f0f0f0', tokens: ['dsw-alias-label-primary', 'dsw-alias-label-primary-dimmed', 'dsw-alias-label-primary-bluish', 'dsw-alias-brand-text', 'dsw-alias-menu-icon', 'dsw-alias-json-tree-punctuation', 'dsw-alias-state-business-primary'] },
+  ink: { light: '#181818', dark: '#f0f0f0', tokens: ['dsw-alias-label-primary', 'dsw-alias-label-primary-dimmed', 'dsw-alias-label-primary-bluish', 'dsw-alias-brand-text', 'dsw-alias-menu-icon', 'dsw-alias-json-tree-punctuation', 'dsw-alias-state-business-primary', 'dsw-alias-label-deep-diving-shimmer'] },
   solid: { light: '#1f1f1f', dark: '#eeeeee', tokens: ['dsw-alias-brand-primary', 'dsw-alias-brand-primary-invert'] },
   'on-solid': { light: '#ffffff', dark: '#1f1f1f', tokens: ['dsw-alias-label-primary-foreground', 'dsw-alias-label-primary-inverted'] },
   'solid-hover': { light: '#404040', dark: '#d4d4d4', tokens: ['dsw-alias-button-primary-hover'] },
   contrast: { light: '#545454', dark: '#eeeeee', tokens: ['dsw-alias-button-contrast-fill'] },
   secondary: { light: '#545454', dark: '#c4c4c4', tokens: ['dsw-alias-label-secondary', 'dsw-alias-label-document-preview', 'shiki-token-parameter', 'shiki-token-punctuation'] },
-  muted: { light: '#646464', dark: '#a1a1a1', tokens: ['dsw-alias-label-tertiary', 'dsw-alias-label-caption', 'dsw-alias-appearance-selected-border', 'dsw-alias-border-selected', 'dsw-alias-button-ghost-active-border', 'dsw-alias-chart-system', 'dsw-alias-json-tree-icon', 'shiki-token-comment'] },
+  muted: { light: '#646464', dark: '#a1a1a1', tokens: ['dsw-alias-label-tertiary', 'dsw-alias-label-caption', 'dsw-alias-appearance-selected-border', 'dsw-alias-border-selected', 'dsw-alias-button-ghost-active-border', 'dsw-alias-chart-system', 'dsw-alias-json-tree-icon', 'shiki-token-comment', 'dsw-alias-label-deep-diving'] },
   thumb: { light: '#ffffff', dark: '#ffffff', tokens: ['dsw-alias-switch-thumb'] },
   // dsh has no tokens for these. SCOPED_STYLE applies them.
   'switch-on': { light: '#2a7cdf', dark: '#2a7cdf', tokens: [] },
@@ -64,8 +64,8 @@ export const palette: Record<string, Color> = {
   // Accent and links
   coral: { light: '#d87658', dark: '#d87658', tokens: ['dsw-alias-button-info-fill', 'dsw-alias-chart-messages'] },
   'coral-hover': { light: '#c4613f', dark: '#c4613f', tokens: ['dsw-alias-button-info-hover'] },
-  'coral-text': { light: '#96492f', dark: '#de917a', tokens: ['dsw-alias-brand-primary-new-colorprimary-new-color', 'dsw-alias-trajectory-accent', 'dsw-alias-label-deep-diving', 'dsw-alias-json-tree-property', 'dsw-specific-sidebar-right-flash', 'shiki-token-keyword'] },
-  'coral-shimmer': { light: '#d87658', dark: '#f3cabd', tokens: ['dsw-alias-label-deep-diving-shimmer'] },
+  'coral-text': { light: '#96492f', dark: '#de917a', tokens: ['dsw-alias-brand-primary-new-colorprimary-new-color', 'dsw-alias-trajectory-accent', 'dsw-alias-json-tree-property', 'dsw-specific-sidebar-right-flash', 'shiki-token-keyword'] },
+  'coral-shimmer': { light: '#d87658', dark: '#f3cabd', tokens: [] },
   tag: { light: '#eeeeee', dark: '#2f2f2f', tokens: ['dsw-alias-state-business-tertiary'] },
   badge: { light: '#e4eefa', dark: '#223650', tokens: ['dsw-specific-sidebar-nav-item-active-accent'] },
   'coral-selection': { light: 'rgb(216 118 88 / 35%)', dark: 'rgb(216 118 88 / 40%)', tokens: ['dsw-alias-bg-document-selection'] },
@@ -190,7 +190,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'style', text: GREETING_STYLE },
-      { kind: 'style', text: WORKING_LINE_STYLE },
+      { kind: 'style', text: workingLineStyle(pair('coral-text'), pair('coral-shimmer')) },
       ...viewer === undefined ? [] : [{ kind: 'style' as const, text: userNameStyle(viewer) }],
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
     )
