@@ -98,6 +98,9 @@ function addWorkingLine(phrases) {
     const paint = orbPainter(canvas)
     const startedAt = performance.now()
     const draw = () => paint(reducedMotion.matches ? ORB_SOLVED : (performance.now() - startedAt) / 1000)
+    let isOnScreen = true
+    const screen = new IntersectionObserver((entries) => { isOnScreen = entries.at(-1).isIntersecting })
+    screen.observe(icon)
 
     // dsh can be in another language, and a screen reader would read English words with its sounds.
     text.lang = 'en'
@@ -106,36 +109,49 @@ function addWorkingLine(phrases) {
 
     let phrase = nextPhrase()
     let phraseSince = startedAt
+    const change = async () => {
+      phraseSince = performance.now()
+      await text.animate({ opacity: [1, 0] }, { duration: 150, easing: 'ease-in' }).finished
+      phrase = nextPhrase()
+      write()
+      text.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' })
+    }
     const write = () => {
-      if (performance.now() - phraseSince >= PHRASE_MS) {
-        phrase = nextPhrase()
-        phraseSince = performance.now()
-      }
+      // Rejects when the line goes away during the fade.
+      if (performance.now() - phraseSince >= PHRASE_MS) change().catch(() => {})
       const label = text.querySelector(':scope>span>span')
       if (label) {
         // Hours, minutes and seconds. The words around them depend on the language of dsh.
         const time = (label.textContent.match(/\d+/g) ?? []).reverse().map((part, at) => part + 'smh'[at]).reverse().join(' ')
-        const line = time ? `${phrase} for ${time} ···` : phrase
-        // Without these checks, the observer would call itself forever. React keeps the text node, so it is changed in place.
-        if (label.textContent !== line) label.firstChild.nodeValue = line
-        // The moving light is a copy of the text in an attribute.
-        const copy = text.querySelector('[data-shimmer-text]')
-        if (copy && copy.dataset.shimmerText !== line) copy.dataset.shimmerText = line
+        const show = (words) => {
+          const line = time ? `${words} for ${time} ···` : words
+          // React keeps the text node, so it is changed in place.
+          if (label.textContent !== line) label.firstChild.nodeValue = line
+          // The moving light is a copy of the text in an attribute.
+          const copy = text.querySelector('[data-shimmer-text]')
+          if (copy && copy.dataset.shimmerText !== line) copy.dataset.shimmerText = line
+        }
+        show(phrase)
+        // On a narrow screen the phrase gets shorter, never the time.
+        for (let end = phrase.length - 1; end > 2 && text.scrollWidth > text.clientWidth; end--) show(`${phrase.slice(0, end).trimEnd()}…`)
       }
       if (status && status.textContent !== 'Working') status.firstChild.nodeValue = 'Working'
       // A still orb is drawn only here, once a second, so that it follows the theme.
       if (reducedMotion.matches) draw()
+      // Its own changes must not call it again.
+      observer.takeRecords()
     }
-    write()
-    draw()
     // dsh writes the time every second. The observer runs before the page is drawn, so its own text never shows.
     const observer = new MutationObserver(write)
+    write()
+    draw()
     observer.observe(row, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-shimmer-text'] })
     // A timer, because requestAnimationFrame would wake the page for every frame of the screen.
     const timer = setInterval(() => {
-      if (row.isConnected) return reducedMotion.matches || draw()
+      if (row.isConnected) return reducedMotion.matches || !isOnScreen || draw()
       clearInterval(timer)
       observer.disconnect()
+      screen.disconnect()
     }, FRAME_MS)
   }
 
@@ -203,19 +219,21 @@ function orbPainter(canvas) {
     const points = dots.map(([x, y, z], at) => {
       const reached = SCAN.from + (SCAN.reach - y) / 2 / SCAN.reach * SCAN.seconds
       const pressed = snap((now - reached) / 0.45) - ease((now - 3.7 - noise(at) * 0.3) / 0.5)
-      const scale = 0.62 * (1 - pressed) + pressed / Math.hypot(x, y, z)
+      const scale = 0.68 * (1 - pressed) + pressed / Math.hypot(x, y, z)
       const glow = scanning ? clamp(1 - Math.abs(y - scan) * 3) : 0
       const bit = noise(at + Math.floor(seconds * 7 + noise(at) * 9) * 13) > 0.5
       const across = (x * Math.cos(spin) + z * Math.sin(spin)) * scale
       const depth = (z * Math.cos(spin) - x * Math.sin(spin)) * scale
       const near = clamp((y * scale * Math.sin(TILT) + depth * Math.cos(TILT) + 1) / 2)
       const shine = Math.max(glow, flash)
-      const strength = pressed > 0.5 || glow > 0.3 || bit ? 1 : 0.3
+      const strength = pressed > 0.5 || glow > 0.3 || bit ? 1 : 0.5
       return {
         x: across,
         y: y * scale * Math.cos(TILT) - depth * Math.sin(TILT),
         near,
         shine,
+        // The cube is smaller than the globe, so its dots are larger.
+        bulk: 1.15 - 0.15 * clamp(pressed),
         alpha: Math.min(1, (0.1 + 0.85 * near ** 0.9) * strength + shine * 0.3 * near),
       }
     }).sort((one, two) => one.near - two.near)
@@ -223,9 +241,9 @@ function orbPainter(canvas) {
     const unit = canvas.width / size
     pen.setTransform(unit, 0, 0, unit, canvas.width / 2, canvas.height / 2)
     pen.clearRect(-size / 2, -size / 2, size, size)
-    for (const { x, y, near, shine, alpha } of points) {
+    for (const { x, y, near, shine, bulk, alpha } of points) {
       pen.beginPath()
-      pen.arc(x * size * 0.44, -y * size * 0.44, size / 18 * 0.92 * (0.55 + 0.5 * near + 0.22 * shine), 0, 2 * Math.PI)
+      pen.arc(x * size * 0.44, -y * size * 0.44, size / 18 * 0.92 * bulk * (0.55 + 0.5 * near + 0.22 * shine), 0, 2 * Math.PI)
       for (const [color, share] of [[base, 1 - shine], [light, shine]]) {
         if (share === 0) continue
         pen.globalAlpha = alpha * share

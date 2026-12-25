@@ -66,6 +66,9 @@ jobs:
           grep -q '"data-chat-running":' dsh-client-ui-chat/lib/client.js
           grep -q 'runningContent,children:\[(0,react_jsx_runtime.jsx)(RunningWhaleTail,' dsh-client-ui-chat/lib/client.js
           grep -q '"data-shimmer-text":' dsh-client-ui-primitives/lib/client.js
+          for part in markdown linkIcon diffFence diffLine; do grep -q "\"$part\":\`[^\`]*_$part\`" dsh-client-ui-primitives/lib/client.js; done
+          grep -q 'md-table-wide' dsh-client-ui-primitives/lib/client.js
+          grep -q 'className:`footnotes`' dsh-client-ui-primitives/lib/client.js
           grep -q 'dsw-icon-' dsh-client-ui-primitives/lib/client.js
           grep -q '"project-add-outline":' dsh-client-ui-primitives/lib/client.js
           grep -q 'conversation\.session\.panel\.section' dsh-client-ui-session-panel/lib/client.js
