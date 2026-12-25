@@ -53,7 +53,7 @@ const PULL_REQUEST_FIELDS = 'number,url,state,isDraft,isCrossRepository,headRefO
 // GitHub's wording when an account is out of Actions minutes or has a billing problem.
 const NEVER_STARTED = /was not started because/
 
-const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
+export const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
 const list = (items: { name: string, link: string }[]): string => items.map(({ name, link }) => `- ${name}: ${link}`).join('\n')
 
 /** Reads `git worktree list --porcelain`. The main checkout comes first. */
@@ -92,19 +92,25 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
   const primary = worktrees[0]!
   const isLinked = top !== primary.path
 
-  const changes = await git(top, 'status', '--porcelain')
-  if (changes !== '') throw new CannotFinishError(`This checkout has uncommitted changes. Commit yours. If some are not yours, leave them and ask the user:\n${changes}`)
-  // Git would delete them, with any uncommitted work, together with this worktree.
-  const nested = isLinked ? worktrees.filter(({ path }) => path.startsWith(`${top}/`)) : []
-  if (nested.length > 0) {
-    throw new CannotFinishError(`Other worktrees are inside this one. Merge or keep their work, then remove them first:\n${nested.map(({ path }) => path).join('\n')}`)
-  }
+  const unsaved = await findUnsaved()
+  if (unsaved !== undefined) throw new CannotFinishError(unsaved)
 
   const remotes = lines(await git(top, 'remote'))
   return remotes.length === 0 ? finishLocally() : finishPullRequest()
 
   async function listWorktrees(cwd: string): Promise<Worktree[]> {
     return parseWorktrees(await git(cwd, 'worktree', 'list', '--porcelain'))
+  }
+
+  /** Says which work would be lost with this checkout. */
+  async function findUnsaved(): Promise<string | undefined> {
+    // The user's settings can hide new files, and `git worktree remove` would then delete them without a word.
+    const changes = await git(top, 'status', '--porcelain', '--untracked-files=normal')
+    if (changes !== '') return `This checkout has uncommitted changes. Commit yours. If some are not yours, leave them and ask the user:\n${changes}`
+    // Git would delete them, with any uncommitted work, together with this worktree.
+    const nested = isLinked ? (await listWorktrees(top)).filter(({ path }) => path.startsWith(`${top}/`)) : []
+    if (nested.length > 0) return `Other worktrees are inside this one. Merge or keep their work, then remove them first:\n${nested.map(({ path }) => path).join('\n')}`
+    return undefined
   }
 
   async function finishPullRequest(): Promise<string> {
@@ -239,9 +245,12 @@ export async function finishBranch(options: FinishOptions): Promise<string> {
   async function cleanUp(result: string, base: string, hosted?: { remote: string, pullRequest: PullRequest }, left?: string): Promise<string> {
     let home = left
     try {
+      // Somebody can have worked here during the wait for CI.
+      const unsaved = await git(top, 'rev-parse', `refs/heads/${branch}`) === head ? await findUnsaved() : `${branch} has new commits that are not merged. Move them to a new branch.`
+      if (unsaved !== undefined) return `${result}\nThe worktree ${top} and the branch ${branch} are left. ${unsaved}`
       home ??= await leave()
     } catch (error) {
-      return `${result}\nTell the user that the worktree ${top} and the branch ${branch} are left, because the session could not leave: ${error instanceof Error ? error.message : String(error)}`
+      return `${result}\nTell the user that the worktree ${top} and the branch ${branch} are left, because the cleanup could not start: ${error instanceof Error ? error.message : String(error)}`
     }
     const leftovers: string[] = []
     const step = async (what: string, ...argv: [string, ...string[]]): Promise<boolean> => {

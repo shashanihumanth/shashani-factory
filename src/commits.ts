@@ -1,6 +1,7 @@
 /** Reads the history of a repository, one commit, and one of its files. Knows Git and GitHub, not dsh. */
 import { type CheckSummary, type RollupEntry, rollupChecks, summarizeChecks } from './checks.ts'
 import { type GraphRow, layoutGraph } from './commit-graph.ts'
+import { lines } from './finish-branch.ts'
 import { type Commit, findHeads, readRepository, type ReadPullRequests, type Run, splitTitle } from './open-work.ts'
 
 export interface Label {
@@ -52,8 +53,6 @@ export const MAX_COMMITS = 5_000
 const MAX_FILE_BYTES = 512 * 1024
 // No program that the repository names runs, and a merge shows what it brought into its first parent.
 const SHOW = ['--literal-pathspecs', 'show', '--no-show-signature', '--no-color', '--no-ext-diff', '--no-textconv', '--diff-merges=first-parent', '--find-renames', '--no-relative', '--format='] as const
-
-const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
 
 /** `limit` commits of the default branch and all open branches, or only of the branch of the session. */
 export async function readHistory(cwd: string, run: Run, pullRequests: ReadPullRequests, limit: number, isSessionOnly: boolean): Promise<History> {

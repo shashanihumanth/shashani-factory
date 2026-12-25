@@ -1,7 +1,7 @@
 /** Finds the open branches of a repository and the stage each one is in. Knows Git and GitHub, not dsh. */
 import { type RollupEntry, rollupChecks, summarizeChecks } from './checks.ts'
 import path from 'node:path'
-import { type CommandResult, parseWorktrees, type Worktree } from './finish-branch.ts'
+import { type CommandResult, lines, parseWorktrees, type Worktree } from './finish-branch.ts'
 
 export type Stage = 'working' | 'draft' | 'running' | 'failed' | 'conflict' | 'unchecked' | 'ready' | 'cleanup'
 
@@ -69,8 +69,6 @@ export type Run = (cwd: string, argv: [string, ...string[]]) => Promise<CommandR
 const KEPT = /^(?:research|prototype)\//
 const FIELDS = 'number,url,isCrossRepository,headRefName,headRefOid'
 const RECENT_COMMITS = 3
-
-const lines = (text: string): string[] => text.split('\n').filter(line => line !== '')
 
 /** Undefined when GitHub cannot be read: no `gh`, not signed in, offline, or another host. */
 export async function readPullRequests(run: Run, cwd: string): Promise<PullRequests | undefined> {
@@ -173,7 +171,7 @@ export async function readOpenWork(cwd: string, run: Run, pullRequests: ReadPull
   const heads = findHeads(repository)
   const local = heads.filter(({ name }) => !KEPT.test(name))
   const items = await Promise.all(local.map(async ({ name, hash, date, worktree }) => {
-    const files = worktree === undefined ? 0 : lines((await run(worktree.path, ['git', 'status', '--porcelain'])).stdout).length
+    const files = worktree === undefined ? 0 : lines((await run(worktree.path, ['git', 'status', '--porcelain', '--untracked-files=normal'])).stdout).length
     const branch: Branch = { name, files, current: worktree?.path === top, tickets: [], ...await findStage(name, hash, files), merged: worktree === undefined ? 0 : await countMerged(hash) }
     return { branch, date, path: worktree?.path }
   }))
