@@ -750,6 +750,20 @@ function deletionWork(working) {
   return Object.entries(working).map(([kind, number]) => `${number.toLocaleString('en')} ${(words[kind] ?? ['other task', 'other tasks'])[number === 1 ? 0 : 1]}`).join(', ')
 }
 
+/**
+ * Remembers the workspace of a session that is about to be deleted. The returned function opens a new chat there when
+ * the delete closed the open page, because dsh then shows one without a workspace.
+ */
+function keepWorkspace({ sessions, workspaces, uiWorkspace }, sessionId) {
+  // The session itself, or one of its subagents or side chats.
+  const isPageOpen = () => Object.values(sessions.list.getSnapshot().byId).some(({ retainedBy }) => retainedBy.mainView > 0)
+  const wasOpen = isPageOpen()
+  const workspace = workspaces.list.getSnapshot().items.find(({ sessionIds }) => sessionIds.includes(sessionId))
+  return () => {
+    if (wasOpen && workspace && !isPageOpen()) uiWorkspace.startSession(workspace.workspaceId)
+  }
+}
+
 /** "Delete session" and "Delete workspace and sessions" in the menus of the sidebar. src/session-deletion.ts counts and deletes. */
 function addSessionDeletion(ctx, require, { path, header }) {
   const { createElement: h, useEffect, useState, useSyncExternalStore } = require('react')
@@ -770,6 +784,12 @@ function addSessionDeletion(ctx, require, { path, header }) {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }
+
+  let navigation
+  ctx.inject(['sessions', 'workspaces', 'uiWorkspace'], scope => scope.effect(() => {
+    navigation = scope
+    return () => { navigation = undefined }
+  }))
 
   async function send(query, options) {
     const response = await fetch(`${path}?${new URLSearchParams(query)}`, options)
@@ -796,8 +816,10 @@ function addSessionDeletion(ctx, require, { path, header }) {
     const remove = async () => {
       setDeleting(true)
       setError(undefined)
+      const returnToWorkspace = !isWorkspace && navigation && keepWorkspace(navigation, query.session)
       try {
         const { deleted, failed, reason } = await send(query, { method: 'POST', headers: { [header]: '1' } })
+        if (returnToWorkspace) returnToWorkspace()
         if (failed === 0) {
           show(undefined)
           return notify(isWorkspace ? 'Workspace and sessions deleted' : 'Session deleted', true)
