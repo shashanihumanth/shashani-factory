@@ -61,6 +61,9 @@ export const palette: Record<string, Color> = {
   // dsh has no tokens for these. SCOPED_STYLE applies them.
   'switch-on': { light: '#2a7cdf', dark: '#2a7cdf', tokens: [] },
   'switch-off': { light: '#d0d0d0', dark: '#505050', tokens: [] },
+  // The lines of the commit graph. src/git-panel.ts applies them, because every other color of dsh stands for a state.
+  'graph-teal': { light: '#0b7480', dark: '#4cc3cf', tokens: [] },
+  'graph-pink': { light: '#b03a8c', dark: '#ee88cd', tokens: [] },
   // Accent and links
   coral: { light: '#d87658', dark: '#d87658', tokens: ['dsw-alias-button-info-fill', 'dsw-alias-chart-messages'] },
   'coral-hover': { light: '#c4613f', dark: '#c4613f', tokens: ['dsw-alias-button-info-hover'] },
@@ -91,7 +94,7 @@ export const tokens: Record<string, { light: string, dark: string }> = Object.fr
   Object.values(palette).flatMap(({ light, dark, tokens }) => tokens.map(token => [`--${token}`, { light, dark }])),
 )
 
-const pair = (name: string): string => `light-dark(${palette[name]!.light},${palette[name]!.dark})`
+export const pair = (name: string): string => `light-dark(${palette[name]!.light},${palette[name]!.dark})`
 
 /**
  * dsh paints some things with a token that has another job elsewhere: switches with main buttons and borders, the
@@ -103,6 +106,8 @@ const SCOPED_STYLE = [
   `[role=switch][aria-checked=true]{--dsw-alias-brand-primary:${pair('switch-on')};--dsw-alias-label-primary-foreground:${pair('thumb')}}`,
   `[data-option-line]{--dsw-alias-button-info-fill:${pair('link')}}`,
   `[role=treeitem][aria-selected=true],:has(>button[aria-current=page]){--dsw-alias-interactive-bg-hover:${pair('selected')}}`,
+  // The time in that row.
+  `[role=treeitem][aria-selected=true]{--dsw-alias-label-tertiary:${pair('secondary')}}`,
 ].join('')
 
 /** Copy, like, read aloud and branch below a message, but not the usage button, which has a text label. */
@@ -162,10 +167,12 @@ const SESSION = '[role=treeitem][aria-selected]'
 
 /**
  * The status dot of a session. dsh decides the state and when it clears; this replaces its spinner with a dot that
- * fades, drawn in steps because smooth motion costs about twice the CPU, and makes "finished" blue.
+ * fades, drawn in steps because smooth motion costs about twice the CPU, makes "finished" blue and "failed" a cross.
  */
 export const SESSION_DOT_STYLE = [
   `${SESSION} [data-state=done]{--dsw-alias-state-success-primary:${pair('link')}}`,
+  // Red and blue are equally bright, so the shape tells them apart too.
+  `${SESSION} [data-state=error]::after{inset:1px;border-radius:0;clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%);forced-color-adjust:none}`,
   `${SESSION} [data-state=ongoing]>*{display:none}`,
   `${SESSION} [data-state=ongoing]::after{content:"";position:absolute;inset:calc(50% - 3px);border-radius:50%;corner-shape:round;background:currentColor;forced-color-adjust:none}`,
   `@media (prefers-reduced-motion:no-preference){${SESSION} [data-state=ongoing]::after{animation:shashani-session 2s steps(6) infinite}}`,

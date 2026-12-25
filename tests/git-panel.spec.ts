@@ -62,6 +62,12 @@ test('only the owner gets the section and its data, and nobody after it is switc
   rmSync(folder, { recursive: true })
 })
 
+test('no line of the graph has a status color', () => {
+  const lanes = [...gitPanel.GIT_PANEL_STYLE.matchAll(/\[data-color="(\d)"\]\{--lane:([^}]+)\}/g)]
+  assert.deepEqual(lanes.map(([, at]) => at), ['0', '1', '2', '3'])
+  for (const [, , color] of lanes) assert.doesNotMatch(color!, /state-/)
+})
+
 test('the style closes its blocks and moves nothing with reduced motion', () => {
   const style = gitPanel.GIT_PANEL_STYLE
   assert.equal(style.split('{').length, style.split('}').length)

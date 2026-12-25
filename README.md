@@ -78,7 +78,7 @@ The tab shows the default branch, always as the first line, and all open branche
 
 | View | Shows |
 |---|---|
-| Commit details | Message, author, date, hash, parents, branches and tags, the pull request with its CI result, and the changed files |
+| Details | Message, author, date, hash, parents, branches and tags, the pull request with its CI result, and the changed files |
 | Content | A changed file as it is in that commit |
 | Diff | What the commit changed in a file. A merge commit shows what it brought into its first parent |
 
@@ -150,13 +150,13 @@ Gives dsh the colors of the Claude desktop app, the Software Factory logo and na
 | ![A dsh chat with the theme in light mode](docs/images/theme-light.png) | ![A dsh chat with the theme in dark mode](docs/images/theme-dark.png) |
 
 - Light, Dark and System in **Settings → General** keep working.
-- The logo and name replace those of dsh in the sidebar and the browser tab. The logo sways, looks around and blinks, and stays still if your system asks for reduced motion. The installed app keeps the logo of dsh.
+- The logo and name replace those of dsh in the sidebar and the browser tab. The logo sways, looks around and blinks for a few seconds when it appears and while you point at it, and stays still if your system asks for reduced motion. The installed app keeps the logo of dsh.
 - The new session page asks "What's up next, Humanth?" with your own name, in English, instead of showing the whales, the headline and the Preview badge of dsh.
 - The name is the first name of your DeepSeek account. Without one, it is the first name of the account that runs dsh on your computer, or its login name. On Windows it is always the login name.
 - Until you sign in to DeepSeek, that name also replaces "More" at the bottom of the sidebar. The menu behind it is the same. People you share dsh with do not see the name of your computer account.
 - The buttons below a message, and those next to "Workspaces" in the sidebar, sit closer together and have thicker lines, as in the Claude desktop app.
 - "New Session" is a plain row like "Plugins", not a raised button.
-- Sessions in the sidebar show a dot: fading gray while running, amber when one needs you, blue when finished and red when failed. Blue and red go away when you open the session.
+- Sessions in the sidebar show a dot: fading gray while running, amber when one needs you and blue when finished. A failed one shows a red cross. Blue and red go away when you open the session.
 - While the agent works, the line below the chat shows an orb and phrases such as "Sweating binaries for 3s" instead of the whale tail and "Deep diving". The phrase changes every 20 seconds and is English in every language. Screen readers hear "Working", and the orb stays still if your system asks for reduced motion.
 - Everything else it changes is color. All other fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
 - It needs the **Software Factory** component of the bundle, so keep that one on too.

@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
         }
         replace('conversation.hero.brand.mark', () => {
           const current = useSyncExternalStore(subscribe, () => name)
-          return createElement('span', null, current ? `What’s up next, ${current}?` : 'What’s up next?')
+          return createElement('span', { lang: 'en' }, current ? `What’s up next, ${current}?` : 'What’s up next?')
         })
 
         // The name of a DeepSeek account wins. While it is not known yet, the greeting has no name, so it never changes from one to another.
@@ -99,6 +99,11 @@ function addWorkingLine(phrases) {
     const startedAt = performance.now()
     const draw = () => paint(reducedMotion.matches ? ORB_SOLVED : (performance.now() - startedAt) / 1000)
 
+    // dsh can be in another language, and a screen reader would read English words with its sounds.
+    text.lang = 'en'
+    const status = row.querySelector('[role=status]')
+    if (status) status.lang = 'en'
+
     let phrase = nextPhrase()
     let phraseSince = startedAt
     const write = () => {
@@ -117,7 +122,6 @@ function addWorkingLine(phrases) {
         const copy = text.querySelector('[data-shimmer-text]')
         if (copy && copy.dataset.shimmerText !== line) copy.dataset.shimmerText = line
       }
-      const status = row.querySelector('[role=status]')
       if (status && status.textContent !== 'Working') status.firstChild.nodeValue = 'Working'
       // A still orb is drawn only here, once a second, so that it follows the theme.
       if (reducedMotion.matches) draw()
@@ -367,6 +371,12 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     return answer.url === url ? answer.value : undefined
   }
 
+  /** The icons of dsh are hidden from screen readers and drop a label of their own. */
+  const NamedIcon = ({ label, icon, size }) => h('span', { role: 'img', 'aria-label': label, className: 'shashani-git-named' }, h(icon, { size }))
+
+  /** What stands in place of content. A screen reader reads it aloud when it appears. */
+  const Note = ({ text, isError }) => h('div', { className: 'shashani-git-note', role: isError ? 'alert' : 'status' }, text)
+
   /** One line of the panel. dsh styles it by these attributes. */
   function Row({ at, icon, name, detail, url, onOpen, trailing, ask, ...attributes }) {
     const body = { 'data-row-part': 'body' }
@@ -460,7 +470,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     }
     const isLong = branches.length > SHOWN + 1
     const rows = (isLong && !unfolded.branches ? branches.slice(0, SHOWN) : branches).flatMap(branch => branchRows(branch, askFor))
-    return h('div', { className: 'shashani-git' },
+    return h('div', { className: 'shashani-git', lang: 'en' },
       h(Rows, { rows }),
       rows.length === 0 && h('div', { className: 'shashani-git-note' }, 'No open work'),
       isLong && fold('branches', unfolded.branches ? 'Show less' : `${branches.length - SHOWN} more`),
@@ -489,11 +499,11 @@ function addGitPanel(ctx, require, { path: gitPath }) {
   }
 
   /** The first color is only for the default branch. The others repeat. */
-  const lineColor = color => color === 0 ? 0 : (color - 1) % 4 + 1
+  const lineColor = color => color === 0 ? 0 : (color - 1) % 3 + 1
 
-  function Labels({ labels, color }) {
-    return labels.map(({ name, kind, current }) => h('span', { key: `${kind} ${name}`, className: 'shashani-git-label', title: name, ...kind === 'branch' && { 'data-color': lineColor(color) }, ...current && { 'data-current': '' } },
-      current && h(ui.IconCheckOutlineRegular, { size: 12, 'aria-label': 'This session:' }), kind === 'tag' ? `tag: ${name}` : name))
+  function Labels({ labels }) {
+    return labels.map(({ name, kind, current }) => h('span', { key: `${kind} ${name}`, className: 'shashani-git-label', title: name, ...current && { 'data-current': '' } },
+      current && h(NamedIcon, { label: 'This session:', icon: ui.IconCheckOutlineRegular, size: 12 }), h('span', null, kind === 'tag' ? `tag: ${name}` : name)))
   }
 
   function Graph({ commits, selected, onSelect }) {
@@ -521,8 +531,9 @@ function addGitPanel(ctx, require, { path: gitPath }) {
         lines.map((line, index) => h('path', { key: index, d: linePath(line), pathLength: 1, 'data-color': lineColor(line.color) })),
         h('circle', { cx: laneX(lane), cy: MIDDLE, r: 4, 'data-color': lineColor(color) })),
       // Many labels would leave no room for the title. The details show all of them.
-      h(Labels, { labels: [...labels].sort((a, b) => Boolean(b.current) - Boolean(a.current)).slice(0, 2), color }),
-      labels.length > 2 && h('span', { className: 'shashani-git-quiet', title: labels.map(({ name }) => name).join(', ') }, `+${labels.length - 2}`),
+      h(Labels, { labels: [...labels].sort((a, b) => Boolean(b.current) - Boolean(a.current)).slice(0, 2) }),
+      // The style shows one of the two, because a narrow graph has only one label.
+      [['wide', 2], ['narrow', 1]].map(([when, shown]) => labels.length > shown && h('span', { key: when, 'data-when': when, className: 'shashani-git-quiet', title: labels.map(({ name }) => name).join(', ') }, `+${labels.length - shown}`)),
       h('span', { className: 'shashani-git-title', title }, title),
       pullRequest && h('span', { className: 'shashani-git-quiet' }, `#${pullRequest.number}`))))
   }
@@ -543,8 +554,8 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     const total = key => files.reduce((sum, file) => sum + (file[key] ?? 0), 0)
     return h('div', { className: 'shashani-git-details' },
       h('h3', null, row?.title ?? title),
-      h('div', { className: 'shashani-git-fact' }, h(ui.IconUserOutlineRegular, { size: 16, 'aria-label': 'Author' }), author),
-      h('div', { className: 'shashani-git-fact' }, h(ui.IconClockOutlineRegular, { size: 16, 'aria-label': 'Date' }), new Date(date * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })),
+      h('div', { className: 'shashani-git-fact' }, h(NamedIcon, { label: 'Author', icon: ui.IconUserOutlineRegular, size: 16 }), author),
+      h('div', { className: 'shashani-git-fact' }, h(NamedIcon, { label: 'Date', icon: ui.IconClockOutlineRegular, size: 16 }), new Date(date * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })),
       h('div', { className: 'shashani-git-fact' }, h('code', null, hash), h(CopyHash, { hash })),
       parents.length > 0 && h('div', { className: 'shashani-git-fact' }, parents.length === 1 ? 'Parent' : 'Parents',
         parents.map(parent => h('button', { key: parent, type: 'button', className: 'shashani-git-code', 'aria-label': `Show parent ${parent.slice(0, 7)}`, onClick: () => onSelect(parent) }, parent.slice(0, 7)))),
@@ -572,13 +583,13 @@ function addGitPanel(ctx, require, { path: gitPath }) {
 
   function FileView({ sessionId, hash, view, file }) {
     const answer = useOnce(gitUrl(sessionId, view, { commit: hash, path: file.path, ...view === 'diff' && file.from && { from: file.from } }))
-    if (answer === undefined) return h('div', { className: 'shashani-git-note' }, 'Loading…')
+    if (answer === undefined) return h(Note, { text: 'Loading…' })
     if (answer?.state === 'diff') return h(ui.DiffBlock, { diffs: answer.hunks.map(hunk => ({ path: file.path, ...hunk })), labels: CODE_LABELS, maxLines: MAX_LINES })
     if (answer?.state === 'text') {
       const lines = answer.text.replace(/\n$/, '').split('\n')
       return h(ui.ReadBlock, { label: file.path, lines: lines.map((text, at) => ({ number: at + 1, text })), totalLines: lines.length, lang: ui.languageForPath(file.path), labels: CODE_LABELS, maxLines: MAX_LINES })
     }
-    return h('div', { className: 'shashani-git-note' }, NOTHING[answer?.state] ?? 'This file could not be read.')
+    return h(Note, { text: NOTHING[answer?.state] ?? 'This file could not be read.', isError: !NOTHING[answer?.state] })
   }
 
   function FilePicker({ files, file, onFile }) {
@@ -596,7 +607,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     })
   }
 
-  const VIEWS = [{ value: 'details', label: 'Commit details' }, { value: 'content', label: 'Content' }, { value: 'diff', label: 'Diff' }]
+  const VIEWS = [{ value: 'details', label: 'Details' }, { value: 'content', label: 'Content' }, { value: 'diff', label: 'Diff' }]
 
   function CommitPane({ sessionId, hash, row, isVisible, onSelect, onClose }) {
     const commit = useOnce(gitUrl(sessionId, 'commit', { commit: hash }))
@@ -604,14 +615,14 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     const [picked, setPicked] = useState()
     const file = commit?.files.find(({ path }) => path === picked) ?? commit?.files[0]
     let content
-    if (commit === undefined) content = h('div', { className: 'shashani-git-note' }, 'Loading…')
-    else if (commit === null) content = h('div', { className: 'shashani-git-note' }, 'This commit could not be read. It may not be on this computer.')
+    if (commit === undefined) content = h(Note, { text: 'Loading…' })
+    else if (commit === null) content = h(Note, { text: 'This commit could not be read. It may not be on this computer.', isError: true })
     else if (view === 'details') {
       content = h(Details, { sessionId, hash, commit, row, isVisible, onSelect, onFile: ({ path }) => {
         setPicked(path)
         setView('diff')
       } })
-    } else if (!file) content = h('div', { className: 'shashani-git-note' }, 'This commit changes no files.')
+    } else if (!file) content = h(Note, { text: 'This commit changes no files.' })
     else content = h('div', null, h(FilePicker, { files: commit.files, file, onFile: ({ path }) => setPicked(path) }), h(FileView, { key: `${view} ${file.path}`, sessionId, hash, view, file }))
     return h('section', { className: 'shashani-git-commit', 'aria-label': 'Commit' },
       h('header', null,
@@ -630,10 +641,11 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     // A click in the panel opens this tab again with another commit.
     useEffect(() => { if (navigation.params?.commit) setSelected(navigation.params.commit) }, [navigation.revision])
     const history = useLive(gitUrl(sessionId, 'history', { limit, ...scope === 'session' && { 'session-only': '' } }), useRunning(useSessionStatus, sessionId), visible)
-    if (!history) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, history === null ? 'The repository could not be read. Trying again every few seconds.' : 'Loading…'))
+    if (history === undefined) return h('div', { className: 'shashani-git-tab', lang: 'en' }, h(Note, { key: 'loading', text: 'Loading…' }))
+    if (history === null) return h('div', { className: 'shashani-git-tab', lang: 'en' }, h(Note, { key: 'error', text: 'The repository could not be read. Trying again every few seconds.', isError: true }))
     const { commits, hasMore } = history
-    if (commits.length === 0) return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-note' }, 'This folder has no Git history yet.'))
-    return h('div', { className: 'shashani-git-tab' }, h('div', { className: 'shashani-git-split' },
+    if (commits.length === 0) return h('div', { className: 'shashani-git-tab', lang: 'en' }, h(Note, { key: 'empty', text: 'This folder has no Git history yet.' }))
+    return h('div', { className: 'shashani-git-tab', lang: 'en' }, h('div', { className: 'shashani-git-split' },
       h('section', { className: 'shashani-git-history', 'aria-label': 'Graph' },
         h('header', null, h(ui.SegmentedControl, { id: 'shashani-git-scope', value: scope, options: SCOPES, onChange: setScope, label: 'Branches' })),
         h('div', { id: `shashani-git-scope-${scope}-panel`, role: 'tabpanel', 'aria-labelledby': `shashani-git-scope-${scope}`, className: 'shashani-git-pane' },
@@ -783,7 +795,7 @@ function addVisuals(ctx, require, { path: checkPath }) {
     return colors
   }
 
-  const Note = ({ text, children }) => h('div', { className: 'shashani-visual-note', role: 'status' }, h('span', null, text), children)
+  const Note = ({ text, children }) => h('div', { className: 'shashani-visual-note', role: 'status', lang: 'en' }, h('span', null, text), children)
   const Page = ({ height, isFilling, children }) => h('div', { className: 'shashani-visual-page', style: isFilling ? undefined : { height } }, children)
 
   function SealedPage({ html, title, isFilling, useTheme, onError }) {
@@ -845,7 +857,7 @@ function addVisuals(ctx, require, { path: checkPath }) {
   }
 
   const IconButton = ({ label, icon, onClick }) => h(ui.Tooltip, { label, side: 'top' },
-    h('button', { type: 'button', className: 'shashani-visual-icon', 'aria-label': label, onClick }, h(icon, { size: 16 })))
+    h('button', { type: 'button', className: 'shashani-visual-icon', lang: 'en', 'aria-label': label, onClick }, h(icon, { size: 16 })))
 
   function Visual({ kind, code, title = 'Visual', at = 0, isFilling = false, sessionId, useTheme }) {
     const id = `shashani-visual-${useId().replace(/\W/g, '')}`
@@ -876,7 +888,7 @@ function addVisuals(ctx, require, { path: checkPath }) {
       error && h(Note, { text: `Something in this page does not work: ${error}` }, message && h(ui.Button, {
         variant: 'outline', size: 'sm', onClick: () => message.write(sessionId, `“${label}” does not work: ${error} Fix it and show it again.`),
       }, `Ask ${message.agentName(sessionId)} to fix`)),
-      isChoice && message && h('footer', null, h(ui.Button, {
+      isChoice && message && h('footer', { lang: 'en' }, h(ui.Button, {
         variant: 'primary', size: 'sm', onClick: () => message.write(sessionId, choices[index], choices),
       }, 'Choose this design')))
   }
@@ -1012,10 +1024,10 @@ function addSessionDeletion(ctx, require, { path, header }) {
     return h(ui.Modal, {
       open: true, onClose: close, closeLabel: 'Close', title: isWorkspace ? 'Delete workspace and sessions?' : 'Delete session?',
       footer: [
-        h(ui.Button, { key: 'cancel', variant: 'outline', disabled: isDeleting, onClick: close, 'data-modal-autofocus': '' }, 'Cancel'),
-        h(ui.Button, { key: 'delete', variant: 'outline', className: 'shashani-delete-action', disabled: isDeleting || !plan, onClick: remove }, isWorkspace ? 'Delete all' : 'Delete session'),
+        h(ui.Button, { key: 'cancel', lang: 'en', variant: 'outline', disabled: isDeleting, onClick: close, 'data-modal-autofocus': '' }, 'Cancel'),
+        h(ui.Button, { key: 'delete', lang: 'en', variant: 'outline', className: 'shashani-delete-action', disabled: isDeleting || !plan, onClick: remove }, isWorkspace ? 'Delete all' : 'Delete session'),
       ],
-    }, h('div', { className: 'shashani-delete' },
+    }, h('div', { className: 'shashani-delete', lang: 'en' },
       h('p', null, h('strong', null, title), plan ? `: ${deletionCounts(plan) || 'no sessions'}, deleted for good. This can’t be undone.` : null),
       work && h('p', null, `Still active, and stopped first: ${work}.`),
       h('p', null, isWorkspace ? 'Archived sessions are deleted too. Your project folder and attached files stay.' : 'Your project folder, forks and attached files stay.'),
