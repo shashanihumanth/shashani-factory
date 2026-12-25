@@ -7,6 +7,8 @@
       name: shashani-factory/git-panel
     - id: shashani-factory-theme
       name: shashani-factory/theme
+    - id: shashani-factory-visual
+      name: shashani-factory/visual
     - id: shashani-factory-web-search
       name: shashani-factory/web-search
 
