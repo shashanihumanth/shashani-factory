@@ -31,7 +31,7 @@ The new session page asks "What's up next, Humanth?" in place of dsh's whale, he
 
 ## Name in the sidebar
 
-Until you sign in to DeepSeek, the row at the bottom shows your first name instead of "More", at the same place. Before it is a round 20px avatar in `coral` with your initial in white, 11px. The initial counts as an icon, because the name is next to it. The collapsed sidebar shows only the avatar. A signed-in account looks as in dsh.
+Until you sign in to DeepSeek, the row at the bottom shows your first name instead of "More", at the same place. Before it is a round 20px avatar in `coral` with your initial in white, 11px. The initial counts as an icon, because the name is next to it. The collapsed sidebar shows only the avatar. A signed-in account keeps the picture and row of dsh, and its name starts on the same line.
 
 ## Message buttons
 

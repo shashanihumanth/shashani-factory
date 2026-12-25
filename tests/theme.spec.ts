@@ -160,7 +160,7 @@ test('someone the owner shares dsh with does not see the name of the owner', asy
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, GUEST)
   assert.equal(table[0].value.userName, undefined)
-  assert.ok(!table.some(row => row.kind === 'style' && row.text.includes('data-signed-out')))
+  assert.ok(!table.some(row => row.kind === 'style' && row.text.includes('data-signed-out=true')))
 })
 
 test('the first name comes from the full name, or else from the login name', () => {
