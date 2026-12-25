@@ -8,6 +8,7 @@ window.__ModuleLoader__.load({
         // Each global is set only while its component is on.
         if (window.__SHASHANI_FACTORY_GIT_PANEL__) addGitPanel(ctx, require, window.__SHASHANI_FACTORY_GIT_PANEL__)
         if (window.__SHASHANI_FACTORY_VISUAL__) addVisuals(ctx, require, window.__SHASHANI_FACTORY_VISUAL__)
+        if (window.__SHASHANI_FACTORY_SESSION_DELETION__) addSessionDeletion(ctx, require, window.__SHASHANI_FACTORY_SESSION_DELETION__)
         const theme = window.__SHASHANI_FACTORY_THEME__
         if (!theme) return
         ctx.effect(() => ctx.theme.overrideTokens('shashani-factory/theme', theme.tokens))
@@ -734,4 +735,107 @@ function addVisuals(ctx, require, { path: checkPath }) {
   ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: TAB }, () => h(Fragment, null,
     h('svg', { width: 16, height: 16, viewBox: '6 6 24 24', fill: 'none', stroke: '#D97757', strokeWidth: 2.5, 'aria-hidden': true },
       h('rect', { x: 8, y: 9, width: 20, height: 18, rx: 3 }), h('path', { d: 'M8 15H28M15.5 15V27' })), 'Visual')))
+}
+
+/** What a delete takes away, such as "4 sessions and 52 subagent sessions". */
+function deletionCounts({ sessions, subagents, sideChats }) {
+  const parts = [[sessions, 'session'], [subagents, 'subagent session'], [sideChats, 'side chat']]
+    .filter(([number]) => number > 0).map(([number, word]) => `${number.toLocaleString('en')} ${word}${number === 1 ? '' : 's'}`)
+  return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+}
+
+/** The work that a delete stops, by the kind that dsh reports. */
+function deletionWork(working) {
+  const words = { turn: ['reply in progress', 'replies in progress'], subagent: ['running subagent', 'running subagents'], job: ['background job', 'background jobs'], schedule: ['scheduled reminder', 'scheduled reminders'] }
+  return Object.entries(working).map(([kind, number]) => `${number.toLocaleString('en')} ${(words[kind] ?? ['other task', 'other tasks'])[number === 1 ? 0 : 1]}`).join(', ')
+}
+
+/** "Delete session" and "Delete workspace and sessions" in the menus of the sidebar. src/session-deletion.ts counts and deletes. */
+function addSessionDeletion(ctx, require, { path, header }) {
+  const { createElement: h, useEffect, useState, useSyncExternalStore } = require('react')
+  const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
+  const REASONS = {
+    'in-use': 'A session did not stop in time, or another dsh is using it. Try again in a moment.',
+    unsupported: 'This version of dsh does not let the plugin close a session safely. Update Shashani Factory.',
+    error: 'The log of dsh says why.',
+  }
+
+  let target
+  const listeners = new Set()
+  const show = (next) => {
+    target = next
+    for (const listener of listeners) listener()
+  }
+  const subscribe = (listener) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+
+  async function send(query, options) {
+    const response = await fetch(`${path}?${new URLSearchParams(query)}`, options)
+    if (!response.ok) throw new Error(`dsh answered ${response.status}`)
+    return response.json()
+  }
+
+  function DeleteDialog({ query, title, notify }) {
+    const isWorkspace = 'workspace' in query
+    const [plan, setPlan] = useState()
+    const [isDeleting, setDeleting] = useState(false)
+    const [error, setError] = useState()
+    const [tries, setTries] = useState(0)
+    useEffect(() => {
+      const request = new AbortController()
+      setPlan(undefined)
+      send(query, { signal: request.signal }).then(setPlan, () => {
+        if (!request.signal.aborted) setError(isWorkspace ? 'This workspace could not be read.' : 'This session could not be read. It may be deleted already.')
+      })
+      return () => request.abort()
+    }, [tries])
+
+    const close = () => { if (!isDeleting) show(undefined) }
+    const remove = async () => {
+      setDeleting(true)
+      setError(undefined)
+      try {
+        const { deleted, failed, reason } = await send(query, { method: 'POST', headers: { [header]: '1' } })
+        if (failed === 0) {
+          show(undefined)
+          return notify(isWorkspace ? 'Workspace and sessions deleted' : 'Session deleted', true)
+        }
+        setError(`${isWorkspace ? `${deleted} deleted, ${failed} not deleted. The workspace stays.` : 'The session was not deleted.'} ${REASONS[reason]}`)
+      } catch {
+        setError('dsh did not answer, so it is not known what was deleted.')
+      }
+      setDeleting(false)
+      setTries(tries + 1)
+    }
+
+    const work = plan && deletionWork(plan.working)
+    return h(ui.Modal, {
+      open: true, onClose: close, closeLabel: 'Close', title: isWorkspace ? 'Delete workspace and sessions?' : 'Delete session?',
+      footer: [
+        h(ui.Button, { key: 'cancel', variant: 'outline', disabled: isDeleting, onClick: close, 'data-modal-autofocus': '' }, 'Cancel'),
+        h(ui.Button, { key: 'delete', variant: 'outline', className: 'shashani-delete-action', disabled: isDeleting || !plan, onClick: remove }, isWorkspace ? 'Delete all' : 'Delete session'),
+      ],
+    }, h('div', { className: 'shashani-delete' },
+      h('p', null, h('strong', null, title), plan ? `: ${deletionCounts(plan) || 'no sessions'}, deleted for good. This can’t be undone.` : null),
+      work && h('p', null, `Still active, and stopped first: ${work}.`),
+      h('p', null, isWorkspace ? 'Archived sessions are deleted too. Your project folder and attached files stay.' : 'Your project folder, forks and attached files stay.'),
+      isDeleting ? h('p', { role: 'status' }, 'Deleting…') : !plan && !error && h('p', { role: 'status' }, 'Counting…'),
+      error && h('p', { role: 'alert' }, error)))
+  }
+
+  ctx.inject(['contextMenus'], (scope) => {
+    const add = (kind, action) => scope.effect(() => scope.contextMenus.register({
+      id: `shashani-factory.delete-${kind}`, target: kind, ...action,
+    }))
+    const item = (label, query, title) => ({ id: 'delete', label, icon: { key: 'workspace.delete' }, danger: true, run: () => show({ query, title }) })
+    // After "Archive session" (600) and "Delete workspace" (300) of dsh. Only what is marked `afterContent` comes after the first one.
+    add('session', { order: 700, resolve: ({ sessionId, displayTitle }) => [{ ...item('Delete session', { session: sessionId }, displayTitle), afterContent: true }] })
+    add('workspace', { order: 400, resolve: ({ workspaceId, displayTitle }) => [item('Delete workspace and sessions', { workspace: workspaceId }, displayTitle)] })
+    scope.slots.inject('shell.overlay', () => scope.slots.register({ name: 'shell.overlay', id: 'shashani-factory.delete' }, () => {
+      const current = useSyncExternalStore(subscribe, () => target)
+      return current ? h(DeleteDialog, { key: JSON.stringify(current.query), ...current, notify: scope.contextMenus.notify }) : null
+    }))
+  })
 }

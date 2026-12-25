@@ -41,7 +41,7 @@ jobs:
       - run: pnpm pack --out shashani-factory.tgz
       - name: Install the oldest supported dsh
         run: npm install --global "@deepseek-ai/dsh@$(jq -r '.engines.dsh | ltrimstr("^")' package.json)"
-      - name: Check that dsh still has the markup that the theme, the Git panel and Visual use
+      - name: Check that dsh still has the markup that the theme, the Git panel, Visual and Delete sessions use
         run: |
           cd "$(npm root --global)/@deepseek-ai/dsh/node_modules/@deepseek-ai"
           grep -q '<title>DeepSeek Harness</title>' dsh-web-frontend/dist/index.html
@@ -74,6 +74,11 @@ jobs:
           grep -q 'conversation\.chat\.markdown\.fence' dsh-client-ui-chat/lib/client.js
           grep -q 'workspaceFiles\.readBytes' dsh-client-ui-sidebar-documentpreview/lib/client.js
           grep -q 'sidebarRightTabs' dsh-client-ui-sidebar-right/lib/client.js
+          grep -q 'agentLoop\.scope(\${id})' dsh-agent-loop/lib/index.js
+          grep -q 'this\.table = domain\.table("sessions")' dsh-session-projection-cache/lib/index.js
+          grep -q 'shell\.overlay' dsh-client-ui-context-menu/lib/client.js
+          grep -q 'afterContent' dsh-client-ui-context-menu/lib/client.js
+          grep -q '"workspace\.delete":' dsh-client-ui-workspace/lib/client.js
           for part in $(grep -o '\bui\.[A-Za-z]*' "$GITHUB_WORKSPACE/client.js" | sort -u | cut -d. -f2); do grep -q "\b$part\b" dsh-client-ui-primitives/lib/client.js; done
       - name: Install the package into the web profile and check that every component activates
         run: |
