@@ -1,19 +1,22 @@
 /** Shows `visual` and `prototype` code blocks of a reply as working pages. client.js draws them; this serves the style and checks the addresses of running apps. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
+import type {} from './index.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** Set while this component is on, so the preset only explains blocks that can be shown. */
+    /** Set while blocks can be shown, so the preset only explains them then. */
     shashaniFactoryVisual: true
   }
 }
 
 export const name = 'shashani-factory-visual'
-export const inject = ['webServer']
+// The browser half belongs to the root component.
+export const inject = ['shashaniFactory', 'webServer']
 
 export const VISUAL_PATH = '/shashani-factory/visual'
-const CHECK_TIMEOUT_MS = 5_000
+/** The first request can start a build of the whole app. */
+const CHECK_TIMEOUT_MS = 30_000
 
 export const VISUAL_STYLE = [
   '.shashani-visual{display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13)}',
@@ -54,13 +57,16 @@ export function localApp(address: string, dshPort: number | undefined): URL | un
 export async function checkApp(url: URL, signal: AbortSignal): Promise<AppState> {
   try {
     const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.any([signal, AbortSignal.timeout(CHECK_TIMEOUT_MS)]) })
-    void response.body?.cancel()
+    // The app may have closed the connection by now, which is no reason to stop dsh.
+    response.body?.cancel().catch(() => {})
     const ancestors = /(?:^|[;,])\s*frame-ancestors\s+([^;,]*)/i.exec(response.headers.get('content-security-policy') ?? '')?.[1]
     // Browsers ignore the older header when the newer one is there.
     const isRefused = ancestors === undefined ? response.headers.has('x-frame-options') : !/(?:^|\s)(?:\*|http:)(?:\s|$)/.test(ancestors)
     return isRefused ? 'refused' : 'ready'
-  } catch {
-    return 'stopped'
+  } catch (error) {
+    // It runs, with a certificate that only a person can accept.
+    const code = String(((error as Error).cause as { code?: unknown } | undefined)?.code)
+    return /CERT|SELF_SIGNED|ISSUER/.test(code) ? 'refused' : 'stopped'
   }
 }
 

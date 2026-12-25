@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { createContext, runInContext } from 'node:vm'
 import { Context } from '@deepseek-ai/cordis'
 import type { AssembleContext, PromptSection } from '@deepseek-ai/dsh-system-prompt'
+import * as root from '../src/index.ts'
 import * as visual from '../src/visual.ts'
 import * as guide from '../src/visual-guide.ts'
 
@@ -35,8 +36,15 @@ test('an app never opens on the host name of dsh, which would send it the login 
   assert.equal(at('http://127.0.0.1:3000/a?variant=B'), 'http://localhost:3000/a?variant=B')
   assert.equal(at('http://localhost:3000/a'), 'http://localhost:3000/a')
   assert.equal(at('http://localhost:3000/a', 'http://localhost:3080/'), 'http://127.0.0.1:3000/a')
+  assert.equal(at('http://[::1]:3000/a'), 'http://localhost:3000/a')
   for (const address of ['http://localhost:3080/', 'https://example.com/', 'http://localhost.example.com:3000/', 'http://localhost@example.com/', 'file:///etc/passwd', 'nonsense']) assert.equal(at(address), undefined, address)
   assert.equal(at('http://localhost:3000/', 'https://dsh.example.com/'), undefined)
+})
+
+test('an app cannot move to another address, such as the host name of dsh', () => {
+  const page: string = client.appPage('http://localhost:3000/a?b="1"&c')
+  assert.match(page, /content="default-src 'none'; style-src 'unsafe-inline'; frame-src http:\/\/localhost:3000"/)
+  assert.match(page, /src="http:\/\/localhost:3000\/a\?b=&quot;1&quot;&amp;c"/)
 })
 
 test('a drawn page cannot close its frame or loosen the policy around it', () => {
@@ -71,6 +79,11 @@ test('tells running, refusing and stopped apps apart', async () => {
   assert.equal(await check('/'), 'stopped')
 })
 
+test('an app with its own certificate is not called stopped', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('fetch failed', { cause: { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' } }) })
+  assert.equal(await visual.checkApp(new URL('https://localhost:3000/'), new AbortController().signal), 'refused')
+})
+
 test('the agent of the user gets the guide while the component is on, and no guest can check addresses', async () => {
   const ctx = new Context()
   let route: any
@@ -81,7 +94,11 @@ test('the agent of the user gets the guide while the component is on, and no gue
   const text = (origin?: string): string => (sections[0]!.text as (context: AssembleContext) => string)({ session: { header: { origin } } } as unknown as AssembleContext)
   assert.equal(text(), '')
 
-  const fiber = await ctx.plugin(visual)
+  // Without the root component there is nothing in the browser to show a block.
+  const fiber = ctx.plugin(visual)
+  assert.equal(text(), '')
+  await ctx.plugin(root)
+  await fiber
   assert.match(text(), /^# Visuals/)
   assert.equal(text('subagent'), '')
   const page = (kind: string): any[] => {
