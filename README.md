@@ -116,6 +116,27 @@ Prototypes from the `prototype` skill run in the chat too:
 - To keep your dsh login away from the app, it opens under the other name of your computer: `localhost` instead of `127.0.0.1`, or the reverse, and it cannot move to another address. Because of that, most apps show you as signed out there, and signing in through another site does not work. **Open in the browser** shows the app at its own address.
 - It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
 
+### Delete sessions
+
+dsh can only archive a session, and its **Delete workspace** keeps the sessions. This adds two items to the menus of the sidebar that delete for good:
+
+| Light | Dark |
+|---|---|
+| ![The dialog that asks before a session is deleted in light mode](docs/images/session-deletion-light.png) | ![The dialog that asks before a session is deleted in dark mode](docs/images/session-deletion-dark.png) |
+
+| Item | Deletes |
+|---|---|
+| **Delete session** | The session, its subagent sessions at every depth and its side chats. Archived and ungrouped sessions have it too |
+| **Delete workspace and sessions** | All of that for every session of the workspace, also the archived ones, and the workspace in the sidebar |
+
+- A dialog first shows how many sessions go and which work is still running. There is no undo.
+- Running replies, subagents, background jobs and scheduled reminders are stopped.
+- Your project folder stays, and so do forks of a deleted session. Attached files stay on disk, because other sessions can use the same ones.
+- Git worktrees are handled as when you archive: dsh removes a clean worktree that the session created and keeps its branch. A worktree with uncommitted changes stays.
+- A session that cannot be closed, for example because another dsh is using it, is not deleted. Its workspace then stays too, and you can try again.
+- People you share dsh with do not see these items.
+- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+
 ### Theme
 
 Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and name, and a new session page that greets you by name. It works in every session and not only in the Factory preset.
@@ -202,7 +223,7 @@ Anything else, such as a shared service or a UI panel, is its own component. To 
 3. Export `./example`, `./example/locale/*.json` and `./example/icon` in `package.json`.
 4. Add its row to `cordis.patch.yml`.
 
-dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, the logo and the names while the Theme component is on. It also draws the Git section, for which `src/git-panel.ts` serves the data and `src/open-work.ts` decides the stages. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`, and the greeting in `src/greeting.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
+dsh loads browser code only for a whole package, so `client.js` serves the bundle, and `src/theme.ts` hands it the colors, the logo and the names while the Theme component is on. It also draws the Git section, for which `src/git-panel.ts` serves the data and `src/open-work.ts` decides the stages. For **Delete sessions** it draws the menu items and the dialog, and `src/session-deletion.ts` counts and deletes. The styles of the buttons and session dots need no browser code: `src/theme.ts` adds them to the page itself. The artwork is in `src/brand.ts`, and the greeting in `src/greeting.ts`. To change a color, follow [DESIGN.md](DESIGN.md#change-a-color).
 
 `pnpm test` checks that every row loads and has a title, a description and an icon. CI also starts dsh with the packed plugin and checks that the Factory preset and its skills work.
 

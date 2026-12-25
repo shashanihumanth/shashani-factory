@@ -1,0 +1,7 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="7" y="7" width="22" height="22" rx="4" fill="url(#shashani-factory-session-deletion-card)" />
+  <path d="M12 14H24M15.8 14V12H20.2V14M13.4 14L14.1 24H21.9L22.6 14M16.6 17V21.2M19.4 17V21.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="shashani-factory-session-deletion-card" x1="18" y1="7" x2="18" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#E0957B" /><stop offset="1" stop-color="#B8623F" /></linearGradient>
+  </defs>
+</svg>
