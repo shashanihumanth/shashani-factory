@@ -119,9 +119,10 @@ const USAGE = `${MESSAGE_ROW} button[aria-expanded]`
 const scaled = (px: number): string => `calc(${px}px + var(--dsh-content-font-delta,0px))`
 
 /**
- * The buttons below a message, as close together and with lines as thick as in the Claude app. The
- * margins keep the first icon in line with the text above it, and the last one with the edge of your message. dsh icons from shared symbols that only an inherited variable can reach; other icons keep its 1px. The Workspaces buttons
- * below use the same variable.
+ * The buttons below a message, as close together and with lines as thick as in the Claude app. The margins keep the
+ * first icon in line with the text above it, and the last one with the edge of your message. dsh draws icons from
+ * shared symbols that only an inherited variable can reach; other icons keep its 1px. The Workspaces buttons below use
+ * the same variable.
  */
 const MESSAGE_ACTIONS_STYLE = [
   `${MESSAGE_ROW}{gap:0}`,
@@ -189,9 +190,9 @@ const ROW_BUTTON = `${SIDEBAR} :is([role=treeitem] button,nav button+button)`
 const SIDEBAR_STYLE = [
   // dsh leaves 6px between icon and text. Its icon lines are 1px, but 1.3px in "Code review" and the pull request signs.
   `${SIDEBAR}{--dsh-sidebar-label-gap:8px;--shashani-icon-stroke:1.3;--shashani-icon-outline:.3}`,
-  // The open folder, the three dots and the back sheet of the copy icon are filled shapes, like the folder with a plus.
-  // The see-through path is a shade.
-  ':is(#dsw-icon-folder-open-regular,#dsw-icon-ellipsis-outline-regular,#dsw-icon-copy-outline-regular)>path:not([opacity]){stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
+  // The open folder, the three dots, the back sheet of the copy icon and the tip of the arrow are filled shapes, like
+  // the folder with a plus. The see-through path is a shade.
+  ':is(#dsw-icon-folder-open-regular,#dsw-icon-ellipsis-outline-regular,#dsw-icon-copy-outline-regular,#dsw-icon-right-up-outline-regular)>[fill=currentColor]:not([opacity]){stroke:currentColor;stroke-width:var(--shashani-icon-outline,0)}',
   // Only the web version has the logo as a button in front of the toggle. The desktop apps place the toggle themselves.
   `${SIDEBAR} button+[data-sidebar-toggle]{margin-right:6px}`,
   // dsh moves this header 4px out of the column with a rule that outranks any short selector.
@@ -202,7 +203,8 @@ const SIDEBAR_STYLE = [
   `${SIDEBAR} [role=treeitem]>span:has(button){gap:8px}`,
   `${ROW_BUTTON}{width:24px;height:24px;border-radius:var(--dsw-radius-sm);--shashani-icon-stroke:1.5;--shashani-icon-outline:.7}`,
   `${SIDEBAR} nav button+button{top:4px;right:4px}`,
-  `${SIDEBAR} nav button:has(+button){padding-right:9px}`,
+  // A signed-in account has an avatar of 24px, so a smaller gap brings its name to the same line.
+  'button[data-signed-out=false]{gap:4px}',
   // The time shares the baseline of the title.
   '[role=treeitem][aria-selected]>span:nth-child(3)>span:first-child{position:relative;top:1px;margin-inline-end:1px;font-size:11px;font-variant-numeric:tabular-nums}',
   // The row below is already filled, so its button takes the stronger shade.
@@ -210,7 +212,7 @@ const SIDEBAR_STYLE = [
   `${SIDEBAR} ${ROW}{transition:background-color .12s}`,
   `${SIDEBAR} ${ROW}:active:not([aria-selected=true],:has(>[aria-current=page]),:has(span button:active,button+button:active)){--dsw-alias-interactive-bg-hover:var(--dsw-alias-interactive-bg-active)}`,
   // Menus: the same lines, and the account menu with the rows of all others. Only it has these larger ones.
-  '[role=menu]{--shashani-icon-stroke:1.3}',
+  '[role=menu]{--shashani-icon-stroke:1.3;--shashani-icon-outline:.3}',
   '[role=menu][role=menu]:has([data-icon=dsw-icon-settings-outline-regular]){min-width:200px}',
   '[role=menu]:has([data-icon=dsw-icon-settings-outline-regular]) [role=menuitem]{min-height:34px;padding:6px 8px;gap:6px;font-size:13px;line-height:20px}',
 ].join('')
