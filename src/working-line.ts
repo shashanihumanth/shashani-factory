@@ -30,13 +30,13 @@ const SIZE = 'calc(18px + var(--dsh-content-font-delta,0px))'
 
 /**
  * The start of the fade tells client.js that the line is there, and hides dsh's own text until it is replaced. Without
- * our canvas, the whale stays.
+ * our canvas, the whale stays. client.js reads the color of the dots from the icon, and of the highlights from the canvas.
  */
-export const WORKING_LINE_STYLE = [
+export const workingLineStyle = (dots: string, highlights: string): string => [
   `${CONTENT}{animation:shashani-working .15s}`,
   '@keyframes shashani-working{from{opacity:0}}',
+  `${ICON}{color:${dots}}`,
   `${ICON}:has(>canvas){width:${SIZE};height:${SIZE}}`,
   `${ICON}:has(>canvas)>:not(canvas){display:none}`,
-  // client.js reads the color of the highlights from the canvas, and the other one from the icon around it.
-  `${ICON}>canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--dsw-alias-label-shimmer)}`,
+  `${ICON}>canvas{position:absolute;inset:0;width:100%;height:100%;color:${highlights}}`,
 ].join('')

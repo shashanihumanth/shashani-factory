@@ -119,6 +119,8 @@ function addWorkingLine(phrases) {
       }
       const status = row.querySelector('[role=status]')
       if (status && status.textContent !== 'Working') status.firstChild.nodeValue = 'Working'
+      // A still orb is drawn only here, once a second, so that it follows the theme.
+      if (reducedMotion.matches) draw()
     }
     write()
     draw()
@@ -127,7 +129,7 @@ function addWorkingLine(phrases) {
     observer.observe(row, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-shimmer-text'] })
     // A timer, because requestAnimationFrame would wake the page for every frame of the screen.
     const timer = setInterval(() => {
-      if (row.isConnected) return draw()
+      if (row.isConnected) return reducedMotion.matches || draw()
       clearInterval(timer)
       observer.disconnect()
     }, FRAME_MS)
@@ -176,8 +178,10 @@ function orbPainter(canvas) {
   /** Once a second, because reading a size or a style can make the page lay itself out again. */
   const readStyle = () => {
     if (performance.now() - styledAt < 1000) return
-    styledAt = performance.now()
     size = canvas.clientWidth
+    // Hidden. Looking again at the next frame keeps the orb from being blank for a second after it is back.
+    if (size === 0) return
+    styledAt = performance.now()
     const pixels = Math.round(size * Math.max(2, devicePixelRatio))
     if (canvas.width !== pixels) canvas.width = canvas.height = pixels
     base = getComputedStyle(canvas.parentElement).color
@@ -186,6 +190,7 @@ function orbPainter(canvas) {
 
   return (seconds) => {
     readStyle()
+    if (size === 0) return
     const now = seconds % LOOP
     const scan = SCAN.reach - (now - SCAN.from) / SCAN.seconds * 2 * SCAN.reach
     const scanning = now > SCAN.from && now < SCAN.from + SCAN.seconds

@@ -6,7 +6,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from '../src/brand.ts'
 import { firstName, GREETING_STYLE, userName, userNameStyle } from '../src/greeting.ts'
 import * as theme from '../src/theme.ts'
-import { WORKING_LINE_STYLE, WORKING_PHRASES } from '../src/working-line.ts'
+import { WORKING_PHRASES, workingLineStyle } from '../src/working-line.ts'
 
 const { palette, tokens } = theme
 const design = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8')
@@ -288,16 +288,20 @@ test('the working line shows our phrases with the time of dsh, in every language
   const label = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
   const status = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
   const copy = { dataset: { shimmerText: 'Deep diving' } }
-  const pen = new Proxy({}, { get: () => () => {}, set: () => true })
+  let frames = 0
+  const pen = new Proxy({}, { get: (_pen, method) => () => { if (method === 'clearRect') frames++ }, set: () => true })
+  const canvas = { clientWidth: 18, getContext: () => pen }
+  const motion = { matches: false }
   const icon = { append: () => {}, nextElementSibling: { querySelector: (selector: string) => selector === ':scope>span>span' ? label : copy } }
   const row = { isConnected: true, querySelector: (selector: string) => selector === '[role=status]' ? status : icon }
   runClient({ tokens, brand, workingPhrases: WORKING_PHRASES }, undefined, {
+    matchMedia: () => motion,
     performance: { now: () => now },
     devicePixelRatio: 1,
     getComputedStyle: () => ({ color: 'red' }),
     document: {
       addEventListener: (_event: string, listener: typeof appeared) => { appeared = listener },
-      createElement: () => ({ clientWidth: 18, getContext: () => pen }),
+      createElement: () => canvas,
     },
     MutationObserver: class {
       constructor(callback: () => void) { changed = callback }
@@ -330,7 +334,20 @@ test('the working line shows our phrases with the time of dsh, in every language
     now = turn * 20_000
     assert.notEqual(show('Deep diving for 3s ···'), before)
   }
-  tick()
+  const framesOf = (run: () => void): number => {
+    const before = frames
+    run()
+    return frames - before
+  }
+  assert.equal(framesOf(tick), 1)
+  now += 2000
+  canvas.clientWidth = 0
+  assert.equal(framesOf(tick), 0, 'hidden')
+  canvas.clientWidth = 18
+  assert.equal(framesOf(tick), 1, 'back at the next frame')
+  motion.matches = true
+  assert.equal(framesOf(tick), 0, 'still with reduced motion')
+  assert.equal(framesOf(changed), 1, 'and drawn again with the time')
   assert.ok(!stopped)
   row.isConnected = false
   tick()
@@ -340,5 +357,5 @@ test('the working line shows our phrases with the time of dsh, in every language
 test('the working phrases are unique and hold no digits, and the script waits for the animation in the style', () => {
   assert.equal(new Set(WORKING_PHRASES).size, 20)
   for (const phrase of WORKING_PHRASES) assert.doesNotMatch(phrase, /\d/)
-  assert.match(WORKING_LINE_STYLE, /animation:shashani-working .*@keyframes shashani-working\{/)
+  assert.match(workingLineStyle('red', 'pink'), /animation:shashani-working .*@keyframes shashani-working\{/)
 })

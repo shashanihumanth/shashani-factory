@@ -61,6 +61,7 @@ The fade is drawn in steps, like the logo, and is off with reduced motion. Every
 While the agent works, dsh shows a whale tail and "Deep diving for 3s ···" below the chat. We show an orb and a phrase there. `src/working-line.ts` holds the phrases and the style, and `client.js` draws the orb.
 
 - **Orb:** 18px, 56 dots on a canvas, in `coral-text` with highlights in `coral-shimmer`. A cube of flickering bits turns slowly, a bright line moves down and presses it into a globe, the globe flashes and falls apart again. One round takes 4.5 seconds.
+- **Text:** `muted`, the gray of the app, with a moving light in `ink`. Only the orb is coral.
 - **Phrases:** 20 short nerdy jokes, in English in every language. None sounds like a real status or an error, and none has a digit. A line starts with a random one and takes another every 20 seconds, never the same one twice in a row. The time and the moving light are those of dsh.
 - **Motion:** 15 frames a second, which costs as much CPU as the logo. With reduced motion the orb is a still globe, and the phrases and the time go on.
 - **Screen readers** hear "Working" and none of the jokes.
@@ -145,8 +146,8 @@ See-through black or white. On `canvas` the lines give exactly the solid colors 
 |---|---|---|---|---|---|
 | `coral` | `#d87658` | `#d87658` | Send button. Fill only, never text | app | app |
 | `coral-hover` | `#c4613f` | `#c4613f` | Hover on the send button | derived | derived |
-| `coral-text` | `#96492f` | `#de917a` | Progress text, drop targets, code keywords | derived | derived |
-| `coral-shimmer` | `#d87658` | `#f3cabd` | Moving light on progress text | app | derived |
+| `coral-text` | `#96492f` | `#de917a` | Working orb, drop targets, code keywords | derived | derived |
+| `coral-shimmer` | `#d87658` | `#f3cabd` | Highlights of the working orb | app | derived |
 | `tag` | `#eeeeee` | `#2f2f2f` | Background of tags | app | app |
 | `badge` | `#e4eefa` | `#223650` | Behind the `link` blue word "Recommended" in questions | derived | derived |
 | `coral-selection` | `rgb(216 118 88 / 35%)` | `rgb(216 118 88 / 40%)` | Selected text in documents | derived | derived |
@@ -205,18 +206,17 @@ Each color is applied to these tokens of dsh.
 - `hover`: `dsw-alias-interactive-bg-hover`
 - `active`: `dsw-alias-interactive-bg-active`
 - `hover-strong`: `dsw-alias-interactive-bg-hover-accent`
-- `ink`: `dsw-alias-label-primary`, `dsw-alias-label-primary-dimmed`, `dsw-alias-label-primary-bluish`, `dsw-alias-brand-text`, `dsw-alias-menu-icon`, `dsw-alias-json-tree-punctuation`, `dsw-alias-state-business-primary`
+- `ink`: `dsw-alias-label-primary`, `dsw-alias-label-primary-dimmed`, `dsw-alias-label-primary-bluish`, `dsw-alias-brand-text`, `dsw-alias-menu-icon`, `dsw-alias-json-tree-punctuation`, `dsw-alias-state-business-primary`, `dsw-alias-label-deep-diving-shimmer`
 - `solid`: `dsw-alias-brand-primary`, `dsw-alias-brand-primary-invert`
 - `on-solid`: `dsw-alias-label-primary-foreground`, `dsw-alias-label-primary-inverted`
 - `solid-hover`: `dsw-alias-button-primary-hover`
 - `contrast`: `dsw-alias-button-contrast-fill`
 - `secondary`: `dsw-alias-label-secondary`, `dsw-alias-label-document-preview`, `shiki-token-parameter`, `shiki-token-punctuation`
-- `muted`: `dsw-alias-label-tertiary`, `dsw-alias-label-caption`, `dsw-alias-appearance-selected-border`, `dsw-alias-border-selected`, `dsw-alias-button-ghost-active-border`, `dsw-alias-chart-system`, `dsw-alias-json-tree-icon`, `shiki-token-comment`
+- `muted`: `dsw-alias-label-tertiary`, `dsw-alias-label-caption`, `dsw-alias-appearance-selected-border`, `dsw-alias-border-selected`, `dsw-alias-button-ghost-active-border`, `dsw-alias-chart-system`, `dsw-alias-json-tree-icon`, `shiki-token-comment`, `dsw-alias-label-deep-diving`
 - `thumb`: `dsw-alias-switch-thumb`
 - `coral`: `dsw-alias-button-info-fill`, `dsw-alias-chart-messages`
 - `coral-hover`: `dsw-alias-button-info-hover`
-- `coral-text`: `dsw-alias-brand-primary-new-colorprimary-new-color`, `dsw-alias-trajectory-accent`, `dsw-alias-label-deep-diving`, `dsw-alias-json-tree-property`, `dsw-specific-sidebar-right-flash`, `shiki-token-keyword`
-- `coral-shimmer`: `dsw-alias-label-deep-diving-shimmer`
+- `coral-text`: `dsw-alias-brand-primary-new-colorprimary-new-color`, `dsw-alias-trajectory-accent`, `dsw-alias-json-tree-property`, `dsw-specific-sidebar-right-flash`, `shiki-token-keyword`
 - `tag`: `dsw-alias-state-business-tertiary`
 - `badge`: `dsw-specific-sidebar-nav-item-active-accent`
 - `coral-selection`: `dsw-alias-bg-document-selection`
