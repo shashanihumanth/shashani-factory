@@ -1,12 +1,12 @@
-# Shashani Factory
+# Software Factory
 
-Shashani Factory is a plugin that turns [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) into a software factory. It is one bundle made of separate components, and you can switch each one on or off in **Plugins**.
+Software Factory is a plugin that turns [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) into a software factory. It is one bundle made of separate components, and you can switch each one on or off in **Plugins**.
 
 ## Components
 
 ### Factory preset
 
-Adds **Factory** to the agent presets. It has everything in Standard mode plus the agent behavior of Shashani Factory, and the presets that come with dsh stay unchanged.
+Adds **Factory** to the agent presets. It has everything in Standard mode plus the agent behavior of Software Factory, and the presets that come with dsh stay unchanged.
 
 - Pick it when you start a session, or make it the default in **Settings → Agent presets**.
 - It is built from the Standard preset each time dsh starts, so dsh updates and your own changes to Standard carry over.
@@ -90,7 +90,7 @@ For both the section and the tab:
 - It updates while you look at it: Git every 10 seconds, pull requests and CI every 30 seconds, and both when the agent starts or finishes a turn.
 - Pull requests and CI need the [`gh`](https://cli.github.com/) CLI, signed in. Without it, the stages come from Git alone.
 - People you share dsh with do not see it.
-- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+- It needs the **Software Factory** component of the bundle. Refresh the page after you switch it on or off.
 
 ### Visual
 
@@ -114,7 +114,7 @@ Prototypes from the `prototype` skill run in the chat too:
 
 - Screen designs are shown live from your app, while it runs on the same computer as dsh. An app that does not answer within 30 seconds, or that cannot be shown inside another page, gets a message instead.
 - To keep your dsh login away from the app, it opens under the other name of your computer: `localhost` instead of `127.0.0.1`, or the reverse, and it cannot move to another address. Because of that, most apps show you as signed out there, and signing in through another site does not work. **Open in the browser** shows the app at its own address.
-- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+- It needs the **Software Factory** component of the bundle. Refresh the page after you switch it on or off.
 
 ### Delete sessions
 
@@ -137,11 +137,11 @@ dsh can only archive a session, and its **Delete workspace** keeps the sessions.
 - Git worktrees are handled as when you archive: dsh removes a clean worktree that the session created and keeps its branch. A worktree with uncommitted changes stays.
 - A session that cannot be closed, for example because another dsh is using it, stays in the sidebar with its work stopped. Its workspace then stays too, and you can try again.
 - People you share dsh with do not see these items.
-- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+- It needs the **Software Factory** component of the bundle. Refresh the page after you switch it on or off.
 
 ### Theme
 
-Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and name, and a new session page that greets you by name. It works in every session and not only in the Factory preset.
+Gives dsh the colors of the Claude desktop app, the Software Factory logo and name, and a new session page that greets you by name. It works in every session and not only in the Factory preset.
 
 | Light | Dark |
 |---|---|
@@ -149,7 +149,7 @@ Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and na
 | ![A dsh chat with the theme in light mode](docs/images/theme-light.png) | ![A dsh chat with the theme in dark mode](docs/images/theme-dark.png) |
 
 - Light, Dark and System in **Settings → General** keep working.
-- The logo and name replace those of dsh in the sidebar and the browser tab. The logo floats and blinks, and stays still if your system asks for reduced motion. The installed app keeps the logo of dsh.
+- The logo and name replace those of dsh in the sidebar and the browser tab. The logo sways, looks around and blinks, and stays still if your system asks for reduced motion. The installed app keeps the logo of dsh.
 - The new session page asks "What's up next, Humanth?" with your own name, in English, instead of showing the whales, the headline and the Preview badge of dsh.
 - The name is the first name of your DeepSeek account. Without one, it is the first name of the account that runs dsh on your computer, or its login name. On Windows it is always the login name.
 - Until you sign in to DeepSeek, that name also replaces "More" at the bottom of the sidebar. The menu behind it is the same. People you share dsh with do not see the name of your computer account.
@@ -157,7 +157,7 @@ Gives dsh the colors of the Claude desktop app, the Shashani Factory logo and na
 - "New Session" is a plain row like "Plugins", not a raised button.
 - Sessions in the sidebar show a dot: fading gray while running, amber when one needs you, blue when finished and red when failed. Blue and red go away when you open the session.
 - Everything else it changes is color. All other fonts, sizes and spacing stay those of dsh, and so do the 16 colors of the terminal and the artwork in dsh's own icons.
-- It needs the **Shashani Factory** component of the bundle, so keep that one on too.
+- It needs the **Software Factory** component of the bundle, so keep that one on too.
 - To get the look of dsh back, switch the Theme component off. Refresh the page after you switch it on or off.
 - [DESIGN.md](DESIGN.md) lists every color, what it is for and where it is used.
 
@@ -198,7 +198,7 @@ pnpm install
 dsh plugin --profile web add .
 ```
 
-Restart `dsh web`, then open **Plugins → Shashani Factory**. The profile links to the checkout, so keep the folder.
+Restart `dsh web`, then open **Plugins → Software Factory**. The profile links to the checkout, so keep the folder.
 
 To uninstall:
 

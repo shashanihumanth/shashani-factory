@@ -779,7 +779,7 @@ function addSessionDeletion(ctx, require, { path, header }) {
   const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
   const REASONS = {
     'in-use': 'A session did not stop in time, or another dsh is using it. Try again in a moment.',
-    unsupported: 'This version of dsh does not let the plugin close a session safely. Update Shashani Factory.',
+    unsupported: 'This version of dsh does not let the plugin close a session safely. Update Software Factory.',
     error: 'The log of dsh says why.',
   }
 

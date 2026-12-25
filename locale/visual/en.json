@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Visual",
-    "description": "Lets the agent draw in the chat. Its mockups, diagrams and prototypes appear in the reply as working pages, and you can open them in the right sidebar. When there are several designs, each has a tab, and a button writes your choice into the message box, where you send it. Drawn pages are sealed: they cannot reach the internet, dsh or your files. A prototype that runs as an app on this computer is shown live. The Factory preset draws when you ask what something will look like. It needs the Shashani Factory component on. After you switch this on or off, refresh the page."
+    "description": "Lets the agent draw in the chat. Its mockups, diagrams and prototypes appear in the reply as working pages, and you can open them in the right sidebar. When there are several designs, each has a tab, and a button writes your choice into the message box, where you send it. Drawn pages are sealed: they cannot reach the internet, dsh or your files. A prototype that runs as an app on this computer is shown live. The Factory preset draws when you ask what something will look like. It needs the Software Factory component on. After you switch this on or off, refresh the page."
   }
 }
