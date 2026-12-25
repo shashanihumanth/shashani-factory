@@ -15,7 +15,7 @@ Adds **Factory** to the agent presets. It has everything in Standard mode plus t
 - It also has our own `readme` skill. When a change affects what people see, install, configure or run, the agent updates the project's README in the same pull request. It writes only what the repository proves.
 - Each new message comes with a short reminder to load the matching skills. Subagents get it too. It is a reminder, so the agent can still miss one.
 - Run `/setup-matt-pocock-skills` once in each repository. It records the issue tracker and the docs layout that several skills use.
-- A project skill with the same name replaces the one in the preset.
+- A project skill with the same name replaces the one in the preset, and gets none of [our additions](#what-the-pipeline-adds-to-the-skills).
 - Every change gets its own worktree, branch and pull request. The agent waits for CI, merges when every check passed, and removes the worktree and the branch. See [How changes are delivered](#how-changes-are-delivered).
 - If Factory is your default, choose another default before you switch the component off or uninstall the plugin. Sessions that use Factory cannot continue without it.
 
@@ -28,7 +28,7 @@ This needs dsh's own **Change requests & worktrees** plugin, which is off by def
 - The agent cannot run `gh pr merge` itself. You can still merge on GitHub, and then ask the agent to clean up.
 - A failed check always stops the merge. If no CI ran, for example because the account is out of GitHub Actions minutes, dsh asks you first. A session with full access never asks, so there you merge on GitHub yourself and the agent cleans up.
 - Without a remote, the branch is merged locally after the agent has run the checks.
-- Uncommitted files are never deleted. The tool stops when the worktree, or another worktree inside it, still has work.
+- Uncommitted files are never deleted, except those that Git ignores. The tool stops when the worktree, or another worktree inside it, still has work. It looks again after the wait for CI: work added meanwhile stays, with its worktree and branch, and the agent tells you.
 - GitHub needs the [`gh`](https://cli.github.com/) CLI, signed in. Other hosts are not supported.
 
 #### What the pipeline adds to the skills

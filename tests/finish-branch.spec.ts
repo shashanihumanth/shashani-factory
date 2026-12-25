@@ -224,6 +224,36 @@ test('never removes uncommitted work, in this worktree or in one inside it', asy
   assert.ok(existsSync(inner))
 })
 
+test('sees new files that the Git settings of the user hide', async () => {
+  const repo = repository()
+  git(repo.main, 'config', 'status.showUntrackedFiles', 'no')
+  writeFileSync(path.join(repo.worktree, 'draft.txt'), 'draft')
+  await refuses(finish(repo).result, /draft\.txt/)
+  assert.ok(existsSync(path.join(repo.worktree, 'draft.txt')))
+})
+
+test('keeps work that is added while it waits for CI', async () => {
+  const pending = [{ name: 'test', bucket: 'pending', link: '' }]
+  const passed = [{ name: 'test', bucket: 'pass', link: '' }]
+  const whileWaiting = async (work: (repo: ReturnType<typeof repository>) => void) => {
+    const repo = repository({ hosted: true })
+    const run = finish(repo, { checks: [pending, passed] }, { sleep: async () => work(repo) })
+    const message = await run.result
+    assert.ok(run.isMerged() && existsSync(repo.worktree) && branches(repo.main).includes('feature'))
+    return { repo, message }
+  }
+  const committed = await whileWaiting(({ worktree }) => commit(worktree, 'later.txt'))
+  assert.match(committed.message, /Merged .*\n.*new commits/)
+  assert.equal(git(committed.repo.main, 'log', '-1', '--format=%s', 'feature'), 'Add later.txt')
+
+  const nested = await whileWaiting(({ worktree }) => {
+    git(worktree, 'worktree', 'add', '--quiet', '-b', 'ticket', '.agents/worktrees/ticket')
+    writeFileSync(path.join(worktree, '.agents/worktrees/ticket/draft.txt'), 'draft')
+  })
+  assert.match(nested.message, /worktrees\/ticket/)
+  assert.ok(existsSync(path.join(nested.repo.worktree, '.agents/worktrees/ticket/draft.txt')))
+})
+
 test('merges locally without a remote and keeps the user\'s uncommitted files', async () => {
   const repo = repository()
   commit(repo.worktree, 'second.txt')
