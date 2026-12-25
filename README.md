@@ -89,6 +89,7 @@ For both the section and the tab:
 - It only shows. It never changes the repository.
 - It updates while you look at it: Git every 10 seconds, pull requests and CI every 30 seconds, and both when the agent starts or finishes a turn.
 - Pull requests and CI need the [`gh`](https://cli.github.com/) CLI, signed in. Without it, the stages come from Git alone.
+- If the repository cannot be read, for example because its folder is gone, the tab says so and keeps trying. The section is hidden until it works.
 - People you share dsh with do not see it.
 - It needs the **Software Factory** component of the bundle. Refresh the page after you switch it on or off.
 
