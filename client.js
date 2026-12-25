@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
         const theme = window.__SHASHANI_FACTORY_THEME__
         if (!theme) return
         ctx.effect(() => ctx.theme.overrideTokens('shashani-factory/theme', theme.tokens))
+        ctx.effect(() => addWorkingLine(theme.workingPhrases))
         const { createElement, useSyncExternalStore } = require('react')
         // dsh's own logo is registered at 0, and the lowest priority shows.
         const replace = (slot, component) => ctx.slots.inject(slot, () => ctx.slots.register({ name: slot, priority: -1 }, component))
@@ -71,6 +72,160 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+/**
+ * Our orb and phrases in the line that dsh shows while the agent works. dsh has no slot or setting for either.
+ * src/working-line.ts holds the phrases and the style.
+ */
+function addWorkingLine(phrases) {
+  const PHRASE_MS = 20_000
+  const FRAME_MS = 66
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const started = new WeakSet()
+  let lastPhrase
+  const nextPhrase = () => {
+    const others = phrases.filter(phrase => phrase !== lastPhrase)
+    return lastPhrase = others[Math.floor(Math.random() * others.length)]
+  }
+
+  const start = (row) => {
+    const icon = row.querySelector(':scope>span:last-child>span:first-child')
+    const text = icon?.nextElementSibling
+    if (!text || started.has(row)) return
+    started.add(row)
+    const canvas = document.createElement('canvas')
+    icon.append(canvas)
+    const paint = orbPainter(canvas)
+    const startedAt = performance.now()
+    const draw = () => paint(reducedMotion.matches ? ORB_SOLVED : (performance.now() - startedAt) / 1000)
+
+    let phrase = nextPhrase()
+    let phraseSince = startedAt
+    const write = () => {
+      if (performance.now() - phraseSince >= PHRASE_MS) {
+        phrase = nextPhrase()
+        phraseSince = performance.now()
+      }
+      const label = text.querySelector(':scope>span>span')
+      if (label) {
+        // Hours, minutes and seconds. The words around them depend on the language of dsh.
+        const time = (label.textContent.match(/\d+/g) ?? []).reverse().map((part, at) => part + 'smh'[at]).reverse().join(' ')
+        const line = time ? `${phrase} for ${time} ···` : phrase
+        // Without these checks, the observer would call itself forever. React keeps the text node, so it is changed in place.
+        if (label.textContent !== line) label.firstChild.nodeValue = line
+        // The moving light is a copy of the text in an attribute.
+        const copy = text.querySelector('[data-shimmer-text]')
+        if (copy && copy.dataset.shimmerText !== line) copy.dataset.shimmerText = line
+      }
+      const status = row.querySelector('[role=status]')
+      if (status && status.textContent !== 'Working') status.firstChild.nodeValue = 'Working'
+    }
+    write()
+    draw()
+    // dsh writes the time every second. The observer runs before the page is drawn, so its own text never shows.
+    const observer = new MutationObserver(write)
+    observer.observe(row, { subtree: true, childList: true, characterData: true, attributeFilter: ['data-shimmer-text'] })
+    // A timer, because requestAnimationFrame would wake the page for every frame of the screen.
+    const timer = setInterval(() => {
+      if (row.isConnected) return draw()
+      clearInterval(timer)
+      observer.disconnect()
+    }, FRAME_MS)
+  }
+
+  const appeared = ({ animationName, target }) => {
+    if (animationName === 'shashani-working') start(target.parentElement)
+  }
+  document.addEventListener('animationstart', appeared)
+  return () => document.removeEventListener('animationstart', appeared)
+}
+
+/** A moment, in seconds, at which the orb is a finished globe. */
+const ORB_SOLVED = 3.5
+
+/** A cube of flickering bits. A bright line moves down and presses it into a globe, layer by layer. Then it falls apart again. */
+function orbPainter(canvas) {
+  const LOOP = 4.5
+  const SCAN = { from: 0.8, seconds: 1.8, reach: 1.2 }
+  const SIDE = 4
+  const TILT = -0.38
+  const pen = canvas.getContext('2d')
+  const clamp = x => Math.min(1, Math.max(0, x))
+  const ease = (x) => {
+    const at = clamp(x)
+    return at < 0.5 ? 4 * at ** 3 : 1 - (2 - 2 * at) ** 3 / 2
+  }
+  /** Goes a little too far and comes back. */
+  const snap = (x) => {
+    const left = clamp(x) - 1
+    return 1 + 2.2 * left ** 3 + 1.2 * left ** 2
+  }
+  /** The same number from 0 to 1 for the same seed. */
+  const noise = (seed) => {
+    const value = Math.sin(seed * 127.1) * 43758.5453
+    return value - Math.floor(value)
+  }
+  const dots = []
+  for (let at = 0; at < SIDE ** 3; at++) {
+    const cell = [at % SIDE, Math.floor(at / SIDE) % SIDE, Math.floor(at / SIDE ** 2)]
+    if (cell.some(v => v === 0 || v === SIDE - 1)) dots.push(cell.map(v => v / (SIDE - 1) * 2 - 1))
+  }
+
+  let size, base, light
+  let styledAt = -Infinity
+  /** Once a second, because reading a size or a style can make the page lay itself out again. */
+  const readStyle = () => {
+    if (performance.now() - styledAt < 1000) return
+    styledAt = performance.now()
+    size = canvas.clientWidth
+    const pixels = Math.round(size * Math.max(2, devicePixelRatio))
+    if (canvas.width !== pixels) canvas.width = canvas.height = pixels
+    base = getComputedStyle(canvas.parentElement).color
+    light = getComputedStyle(canvas).color
+  }
+
+  return (seconds) => {
+    readStyle()
+    const now = seconds % LOOP
+    const scan = SCAN.reach - (now - SCAN.from) / SCAN.seconds * 2 * SCAN.reach
+    const scanning = now > SCAN.from && now < SCAN.from + SCAN.seconds
+    const flash = clamp(1 - Math.abs(now - 3.05) / 0.35)
+    const spin = seconds * 0.6
+    const points = dots.map(([x, y, z], at) => {
+      const reached = SCAN.from + (SCAN.reach - y) / 2 / SCAN.reach * SCAN.seconds
+      const pressed = snap((now - reached) / 0.45) - ease((now - 3.7 - noise(at) * 0.3) / 0.5)
+      const scale = 0.62 * (1 - pressed) + pressed / Math.hypot(x, y, z)
+      const glow = scanning ? clamp(1 - Math.abs(y - scan) * 3) : 0
+      const bit = noise(at + Math.floor(seconds * 7 + noise(at) * 9) * 13) > 0.5
+      const across = (x * Math.cos(spin) + z * Math.sin(spin)) * scale
+      const depth = (z * Math.cos(spin) - x * Math.sin(spin)) * scale
+      const near = clamp((y * scale * Math.sin(TILT) + depth * Math.cos(TILT) + 1) / 2)
+      const shine = Math.max(glow, flash)
+      const strength = pressed > 0.5 || glow > 0.3 || bit ? 1 : 0.3
+      return {
+        x: across,
+        y: y * scale * Math.cos(TILT) - depth * Math.sin(TILT),
+        near,
+        shine,
+        alpha: Math.min(1, (0.1 + 0.85 * near ** 0.9) * strength + shine * 0.3 * near),
+      }
+    }).sort((one, two) => one.near - two.near)
+
+    const unit = canvas.width / size
+    pen.setTransform(unit, 0, 0, unit, canvas.width / 2, canvas.height / 2)
+    pen.clearRect(-size / 2, -size / 2, size, size)
+    for (const { x, y, near, shine, alpha } of points) {
+      pen.beginPath()
+      pen.arc(x * size * 0.44, -y * size * 0.44, size / 18 * 0.92 * (0.55 + 0.5 * near + 0.22 * shine), 0, 2 * Math.PI)
+      for (const [color, share] of [[base, 1 - shine], [light, shine]]) {
+        if (share === 0) continue
+        pen.globalAlpha = alpha * share
+        pen.fillStyle = color
+        pen.fill()
+      }
+    }
+  }
+}
 
 /** `current` is set while dsh has a message box. Requests are written into it, and the user reads and sends them. */
 function addMessageBox(ctx) {

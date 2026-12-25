@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from './brand.ts'
 import { GREETING_STYLE, userName, userNameStyle } from './greeting.ts'
+import { WORKING_LINE_STYLE, WORKING_PHRASES } from './working-line.ts'
 
 export const name = 'shashani-factory-theme'
 
@@ -179,7 +180,7 @@ export function apply(ctx: Context): void {
     const viewer = peer.principal.kind === 'owner' ? owner : undefined
     const canvas = pair('canvas')
     table.push(
-      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: { tokens, brand, userName: viewer } },
+      { kind: 'global', name: '__SHASHANI_FACTORY_THEME__', value: { tokens, brand, userName: viewer, workingPhrases: WORKING_PHRASES } },
       // Until its scripts run, dsh paints its own background. `html` outranks the white of its first stylesheet.
       { kind: 'style', text: `html body{background-color:var(--dsw-alias-bg-base,${canvas});--dsh-boot-bg:${canvas}}` },
       { kind: 'style', text: SCOPED_STYLE },
@@ -189,6 +190,7 @@ export function apply(ctx: Context): void {
       { kind: 'style', text: SESSION_DOT_STYLE },
       { kind: 'style', text: BRAND_STYLE },
       { kind: 'style', text: GREETING_STYLE },
+      { kind: 'style', text: WORKING_LINE_STYLE },
       ...viewer === undefined ? [] : [{ kind: 'style' as const, text: userNameStyle(viewer) }],
       { kind: 'script', placement: 'body', text: TAB_SCRIPT },
     )

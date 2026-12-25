@@ -63,6 +63,9 @@ jobs:
           grep -q '"data-state":`ongoing`' dsh-client-ui-primitives/lib/client.js
           grep -q '"data-clock":clock' dsh-client-ui-chat/lib/client.js
           grep -q '"data-turn-tail":' dsh-client-ui-chat/lib/client.js
+          grep -q '"data-chat-running":' dsh-client-ui-chat/lib/client.js
+          grep -q 'runningContent,children:\[(0,react_jsx_runtime.jsx)(RunningWhaleTail,' dsh-client-ui-chat/lib/client.js
+          grep -q '"data-shimmer-text":' dsh-client-ui-primitives/lib/client.js
           grep -q 'dsw-icon-' dsh-client-ui-primitives/lib/client.js
           grep -q '"project-add-outline":' dsh-client-ui-primitives/lib/client.js
           grep -q 'conversation\.session\.panel\.section' dsh-client-ui-session-panel/lib/client.js

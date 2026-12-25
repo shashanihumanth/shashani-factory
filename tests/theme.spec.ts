@@ -6,6 +6,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { brand, BRAND_STYLE, TAB_SCRIPT } from '../src/brand.ts'
 import { firstName, GREETING_STYLE, userName, userNameStyle } from '../src/greeting.ts'
 import * as theme from '../src/theme.ts'
+import { WORKING_LINE_STYLE, WORKING_PHRASES } from '../src/working-line.ts'
 
 const { palette, tokens } = theme
 const design = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8')
@@ -84,7 +85,7 @@ const OWNER = { principal: { kind: 'owner' } } as never
 const GUEST = { principal: { kind: 'guest' } } as never
 
 /** Runs client.js as the page does and returns what it hands to dsh's theme and slot services. `account` stands for dsh's account services. */
-const runClient = (global: unknown, account?: Record<string, unknown>): unknown[][] => {
+const runClient = (global: unknown, account?: Record<string, unknown>, page: Record<string, unknown> = {}): unknown[][] => {
   const calls: unknown[][] = []
   const createElement = (_tag: string, props: any, text?: string): string => text ?? props.dangerouslySetInnerHTML.__html
   const useSyncExternalStore = (_subscribe: unknown, snapshot: () => unknown): unknown => snapshot()
@@ -112,7 +113,9 @@ const runClient = (global: unknown, account?: Record<string, unknown>): unknown[
       },
     },
   }
-  runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), { window, console })
+  runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), {
+    window, console, matchMedia: () => ({ matches: false }), document: { addEventListener: () => {} }, ...page,
+  })
   return calls
 }
 
@@ -121,7 +124,7 @@ test('the page gets the colors, logo and name while the component is on, and non
   const fiber = await ctx.plugin(theme)
   const table: any[] = []
   ctx.emit('webserver/index-inject', table, OWNER)
-  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'].filter((_, at) => at !== 9 || userName() !== undefined))
+  assert.deepEqual(table.map(row => row.kind), ['global', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'style', 'script'].filter((_, at) => at !== 10 || userName() !== undefined))
   assert.match(table[1].text, /light-dark\(#ffffff,#1f1f1f\)/)
   assert.equal(table[2].text, [
     '[role=switch]{--dsw-alias-border-l3:light-dark(#d0d0d0,#505050)}',
@@ -163,7 +166,7 @@ test('the greeting follows the DeepSeek account', async () => {
   let unloaded!: () => void
   let answer: () => Promise<unknown> = async () => undefined
   const profile = (name: string | null) => async () => ({ ok: true, value: { status: 'ready', value: { name, contact: '138****0000' } } })
-  const calls = runClient({ tokens, brand, userName: 'Owner' }, {
+  const calls = runClient({ tokens, brand, userName: 'Owner', workingPhrases: WORKING_PHRASES }, {
     accountUi: { getSnapshot: () => ({ view: undefined, failed: false }), clientMetadata: () => ({}) },
     locale: { getSnapshot: () => ({ active: 'en' }) },
     remote: { account: { getProfile: () => answer() } },
@@ -274,4 +277,68 @@ test('every animation rule matches a part of the logo and has its keyframes', ()
 
 test('the logo and the plugin icon use the coral of the theme', () => {
   for (const svg of [brand.mark, readFileSync(new URL('../icons/shashani-factory.svg', import.meta.url), 'utf8')]) assert.ok(svg.includes(`fill="${palette.coral!.light}"`))
+})
+
+test('the working line shows our phrases with the time of dsh, in every language', () => {
+  let now = 0
+  let appeared!: (event: unknown) => void
+  let changed!: () => void
+  let tick!: () => void
+  let stopped = false
+  const label = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
+  const status = { firstChild: { nodeValue: 'Deep diving' }, get textContent() { return this.firstChild.nodeValue } }
+  const copy = { dataset: { shimmerText: 'Deep diving' } }
+  const pen = new Proxy({}, { get: () => () => {}, set: () => true })
+  const icon = { append: () => {}, nextElementSibling: { querySelector: (selector: string) => selector === ':scope>span>span' ? label : copy } }
+  const row = { isConnected: true, querySelector: (selector: string) => selector === '[role=status]' ? status : icon }
+  runClient({ tokens, brand, workingPhrases: WORKING_PHRASES }, undefined, {
+    performance: { now: () => now },
+    devicePixelRatio: 1,
+    getComputedStyle: () => ({ color: 'red' }),
+    document: {
+      addEventListener: (_event: string, listener: typeof appeared) => { appeared = listener },
+      createElement: () => ({ clientWidth: 18, getContext: () => pen }),
+    },
+    MutationObserver: class {
+      constructor(callback: () => void) { changed = callback }
+      observe(): void {}
+      disconnect(): void { stopped = true }
+    },
+    setInterval: (callback: () => void) => { tick = callback },
+    clearInterval: () => {},
+  })
+  const show = (text: string): string => {
+    label.firstChild.nodeValue = copy.dataset.shimmerText = text
+    changed()
+    assert.equal(copy.dataset.shimmerText, label.textContent)
+    // Its own change must not change the text again.
+    const line = label.textContent
+    changed()
+    assert.equal(label.textContent, line)
+    return line
+  }
+  appeared({ animationName: 'shashani-working', target: { parentElement: row } })
+  assert.equal(status.textContent, 'Working')
+  const phrase = label.textContent
+  assert.ok(WORKING_PHRASES.includes(phrase), phrase)
+  assert.equal(show('Deep diving for 3s ···'), `${phrase} for 3s ···`)
+  assert.equal(show('Deep diving for 1h 2m 3s ···'), `${phrase} for 1h 2m 3s ···`)
+  assert.equal(show('深度求索中，用时 2分5秒 ···'), `${phrase} for 2m 5s ···`)
+
+  for (let turn = 1; turn < 50; turn++) {
+    const before = label.textContent
+    now = turn * 20_000
+    assert.notEqual(show('Deep diving for 3s ···'), before)
+  }
+  tick()
+  assert.ok(!stopped)
+  row.isConnected = false
+  tick()
+  assert.ok(stopped, 'nothing keeps running after the line is gone')
+})
+
+test('the working phrases are unique and hold no digits, and the script waits for the animation in the style', () => {
+  assert.equal(new Set(WORKING_PHRASES).size, 20)
+  for (const phrase of WORKING_PHRASES) assert.doesNotMatch(phrase, /\d/)
+  assert.match(WORKING_LINE_STYLE, /animation:shashani-working .*@keyframes shashani-working\{/)
 })
