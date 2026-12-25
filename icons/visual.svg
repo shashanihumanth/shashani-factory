@@ -1,0 +1,8 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="7" y="7" width="22" height="22" rx="4" fill="url(#shashani-factory-visual-card)" />
+  <rect x="11.5" y="12" width="13" height="12" rx="2" stroke="#FFFFFF" stroke-width="1.6" />
+  <path d="M11.5 15.8H24.5M16 15.8V24" stroke="#FFFFFF" stroke-width="1.6" />
+  <defs>
+    <linearGradient id="shashani-factory-visual-card" x1="18" y1="7" x2="18" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#E0957B" /><stop offset="1" stop-color="#B8623F" /></linearGradient>
+  </defs>
+</svg>

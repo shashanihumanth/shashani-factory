@@ -1,6 +1,6 @@
 {
   "name": "shashani-factory",
-  "version": "0.15.3",
+  "version": "0.16.0",
   "description": "Turn DeepSeek Harness into a software factory.",
   "icon": "./icons/shashani-factory.svg",
   "license": "MIT",
@@ -58,6 +58,16 @@
     },
     "./theme/locale/*.json": "./locale/theme/*.json",
     "./theme/icon": "./icons/theme.svg",
+    "./visual": {
+      "types": "./lib/visual.d.ts",
+      "default": "./lib/visual.js"
+    },
+    "./visual/locale/*.json": "./locale/visual/*.json",
+    "./visual/icon": "./icons/visual.svg",
+    "./visual-guide": {
+      "types": "./lib/visual-guide.d.ts",
+      "default": "./lib/visual-guide.js"
+    },
     "./web-search": {
       "types": "./lib/web-search.d.ts",
       "default": "./lib/web-search.js"

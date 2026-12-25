@@ -7,6 +7,7 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         // Each global is set only while its component is on.
         if (window.__SHASHANI_FACTORY_GIT_PANEL__) addGitPanel(ctx, require, window.__SHASHANI_FACTORY_GIT_PANEL__)
+        if (window.__SHASHANI_FACTORY_VISUAL__) addVisuals(ctx, require, window.__SHASHANI_FACTORY_VISUAL__)
         const theme = window.__SHASHANI_FACTORY_THEME__
         if (!theme) return
         ctx.effect(() => ctx.theme.overrideTokens('shashani-factory/theme', theme.tokens))
@@ -70,6 +71,30 @@ window.__ModuleLoader__.load({
   },
 })
 
+/** `current` is set while dsh has a message box. Requests are written into it, and the user reads and sends them. */
+function addMessageBox(ctx) {
+  const box = { current: undefined }
+  ctx.inject(['sessions', 'conversation'], scope => scope.effect(() => {
+    box.current = {
+      // Only the Factory preset has the persona.
+      agentName: sessionId => scope.sessions.binding(sessionId)?.session.projections.faceOf('agentPreset').getSnapshot() === 'factory' ? 'Veda' : 'the agent',
+      write: (sessionId, prompt) => {
+        const binding = scope.sessions.binding(sessionId)
+        if (!binding) return
+        const input = scope.conversation.input.for(binding.ctx)
+        // A second click must not write it twice. Text that is already there stays.
+        const isWritten = input.state.getSnapshot().draft.includes(prompt)
+        if (!isWritten && scope.conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists: 'append' }) === 'blocked') {
+          input.notify('error', 'The message box is busy. Try again in a moment.')
+        }
+        input.focus()
+      },
+    }
+    return () => { box.current = undefined }
+  }))
+  return box
+}
+
 /**
  * The Git section of the session panel, with open branches and the latest commits, and the tab in the right sidebar with
  * the graph and one commit. src/git-panel.ts serves the data and the style.
@@ -124,26 +149,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     cleanup: ['clean up', (name, pr) => `The branch ${name}${pr ? ` of ${pr}` : ''} is merged. Remove its worktree and delete the branch. If it holds work that is not merged, stop and tell me.`],
   }
 
-  /** Set while dsh has a message box. */
-  let message
-  ctx.inject(['sessions', 'conversation'], scope => scope.effect(() => {
-    message = {
-      // Only the Factory preset has the persona.
-      agentName: sessionId => scope.sessions.binding(sessionId)?.session.projections.faceOf('agentPreset').getSnapshot() === 'factory' ? 'Veda' : 'the agent',
-      write: (sessionId, prompt) => {
-        const binding = scope.sessions.binding(sessionId)
-        if (!binding) return
-        const input = scope.conversation.input.for(binding.ctx)
-        // A second click must not write it twice. Text that is already there stays.
-        const isWritten = input.state.getSnapshot().draft.includes(prompt)
-        if (!isWritten && scope.conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists: 'append' }) === 'blocked') {
-          input.notify('error', 'The message box is busy. Try again in a moment.')
-        }
-        input.focus()
-      },
-    }
-    return () => { message = undefined }
-  }))
+  const box = addMessageBox(ctx)
 
   /** Reads again while `isVisible` and the page is, and at once when a turn starts or ends. */
   function useLive(url, running, isVisible = true, refreshMs = REFRESH_MS) {
@@ -275,6 +281,7 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     })
     const askFor = (stage, name, pullRequest) => {
       const [action, request] = REQUESTS[stage] ?? []
+      const message = box.current
       return message && action && {
         label: `Ask ${message.agentName(sessionId)} to ${action}`,
         onClick: () => {
@@ -478,4 +485,235 @@ function addGitPanel(ctx, require, { path: gitPath }) {
     // Without the margins, which would make it tiny in a tab.
     () => h(Fragment, null, h(GitArtwork, { size: 16, viewBox: '6 6 24 24' }), 'Git'),
   ))
+}
+
+/** The designs in a `visual` block. What comes before the first `<!-- design: name -->` line belongs to all of them. */
+function visualDesigns(code) {
+  const [shared, ...parts] = code.split(/^[ \t]*<!--\s*design:\s*(.*?)\s*-->[ \t]*$/im)
+  if (parts.length === 0) return [{ html: code }]
+  return parts.flatMap((name, at) => at % 2 ? [] : [{ name, html: `${shared}\n${parts[at + 1]}` }])
+}
+
+/** The designs in a `prototype` block: one `name: address` or `name: file` per line. */
+function prototypeDesigns(code) {
+  return code.split('\n').flatMap((line) => {
+    const [, name, target] = /^\s*(?:[-*]\s+)?(?:(.+?):\s+)?(\S.*?)\s*$/.exec(line) ?? []
+    return target ? [{ name, [/^https?:/i.test(target) ? 'app' : 'file']: target }] : []
+  })
+}
+
+/**
+ * The address under which dsh shows an app of this computer, or undefined for any other address.
+ * Browsers send the cookies of a host name to all of its ports, so on dsh's own name the app would receive dsh's login.
+ */
+function appAddress(address, page) {
+  const url = URL.parse(address)
+  const isLocal = name => /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(name)
+  if (!url || !isLocal(url.hostname) || !isLocal(page.hostname) || url.port === page.port) return undefined
+  if (url.hostname === page.hostname) url.hostname = page.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+  return url.href
+}
+
+/**
+ * Wraps HTML of the agent for a frame with `sandbox="allow-scripts allow-forms"`. The page sits in a second frame, because
+ * a page can always load another address into its own frame, and only the policy of the page around it can stop that.
+ */
+function sealPage(html, colors) {
+  const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'"
+  const style = `:root{${colors}}*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;padding:16px;color:var(--text);font:14px/1.5 var(--font)}a{color:var(--link)}button,input,select,textarea{color:inherit;font:inherit}`
+  const script = () => {
+    const send = message => parent.parent.postMessage({ shashaniVisual: message }, '*')
+    addEventListener('error', ({ message }) => {
+      // Browsers report this when a size changes twice in one frame. Nothing is broken then.
+      if (!message.startsWith('ResizeObserver loop')) send({ error: message })
+    })
+    addEventListener('unhandledrejection', ({ reason }) => send({ error: String(reason) }))
+    // A followed link would replace the page with an error.
+    addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[href]')
+      if (!link) return
+      event.preventDefault()
+      const { hash } = new URL(link.href)
+      if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'nearest' })
+    })
+    addEventListener('submit', event => event.preventDefault())
+    addEventListener('load', () => {
+      const { documentElement: root, body } = document
+      const measure = () => send({ height: Math.ceil(root.scrollHeight > innerHeight ? root.scrollHeight : root.getBoundingClientRect().height) })
+      new ResizeObserver(measure).observe(body)
+      if (!body.innerText.trim() && !body.querySelector('svg,canvas,img,input,button')) send({ error: 'The page is empty.' })
+    })
+  }
+  const page = `<!doctype html><meta charset="utf-8"><style>${style}</style><script>(${script})()</script>${html}`
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}"><style>html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0}</style>`
+    + `<iframe sandbox="allow-scripts allow-forms" srcdoc="${page.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>`
+}
+
+/** Shows `visual` and `prototype` blocks as pages, in the reply and in a tab of the right sidebar. src/visual.ts serves the style. */
+function addVisuals(ctx, require, { path: checkPath }) {
+  const { createElement: h, Fragment, useEffect, useId, useMemo, useRef, useState } = require('react')
+  const ui = require('@deepseek-ai/dsh-client-ui-primitives/client')
+  const TAB = 'shashani-factory-visual'
+  const HEIGHT = { min: 80, start: 320, max: 600 }
+  const MAX_FILE_BYTES = 2_000_000
+  const KINDS = { visual: visualDesigns, prototype: prototypeDesigns }
+  /** The colors a page can use, and the tokens of dsh they come from. */
+  const COLORS = {
+    bg: 'bg-base', surface: 'card-fill-hover', text: 'label-primary', muted: 'label-tertiary', line: 'border-l2', link: 'link', accent: 'button-info-fill', 'on-accent': 'label-on-color',
+    green: 'state-success-primary', red: 'state-error-primary', amber: 'state-warn-primary',
+  }
+  const box = addMessageBox(ctx)
+
+  let openTab
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
+    scope.effect(() => scope.sidebarRightTabs.register({ id: TAB, kind: TAB, title: () => 'Visual' }))
+    scope.effect(() => {
+      openTab = params => scope.sidebarRight.openTab(TAB, { params })
+      return () => { openTab = undefined }
+    })
+  })
+
+  let readFile
+  ctx.inject(['remote', 'remote.workspaceFiles'], scope => scope.effect(() => {
+    readFile = async (sessionId, path, signal) => {
+      const answer = await scope.remote.workspaceFiles.readBytes(sessionId, path, {}, signal)
+      if (!answer.ok || answer.value.data.length > MAX_FILE_BYTES) throw new Error('unreadable')
+      return new TextDecoder().decode(answer.value.data)
+    }
+    return () => { readFile = undefined }
+  }))
+
+  /** The colors of the chat, read again when the theme changes. */
+  function useColors(useTheme) {
+    const scheme = useTheme(({ active }) => active.colorScheme)
+    const [colors, setColors] = useState()
+    useEffect(() => {
+      // One frame later the new theme is on the page.
+      const frame = requestAnimationFrame(() => {
+        const style = getComputedStyle(document.body)
+        setColors([`color-scheme:${scheme}`, `--font:${style.fontFamily}`, ...Object.entries(COLORS).map(([name, token]) => `--${name}:${style.getPropertyValue(`--dsw-alias-${token}`)}`)].join(';'))
+      })
+      return () => cancelAnimationFrame(frame)
+    }, [scheme])
+    return colors
+  }
+
+  const Note = ({ text, children }) => h('div', { className: 'shashani-visual-note', role: 'status' }, h('span', null, text), children)
+  const Page = ({ height, isFilling, children }) => h('div', { className: 'shashani-visual-page', style: isFilling ? undefined : { height } }, children)
+
+  function SealedPage({ html, title, isFilling, useTheme, onError }) {
+    const colors = useColors(useTheme)
+    const frame = useRef(null)
+    const [height, setHeight] = useState(HEIGHT.start)
+    const page = useMemo(() => colors && sealPage(html, colors), [html, colors])
+    useEffect(() => {
+      const listen = ({ data, source }) => {
+        // The page inside the frame. Its messages are only a number and a text to show.
+        if (!frame.current || source !== frame.current.contentWindow?.[0]) return
+        const { height, error } = data?.shashaniVisual ?? {}
+        if (Number.isFinite(height)) setHeight(Math.min(Math.max(height, HEIGHT.min), HEIGHT.max))
+        if (typeof error === 'string') onError(error.slice(0, 200).replace(/^Uncaught /, '').replace(/\.*$/, '.'))
+      }
+      addEventListener('message', listen)
+      return () => removeEventListener('message', listen)
+    }, [onError])
+    return h(Page, { height, isFilling }, page && h('iframe', { key: page, ref: frame, title, sandbox: 'allow-scripts allow-forms', srcDoc: page }))
+  }
+
+  function FilePage({ file, sessionId, ...page }) {
+    const [html, setHtml] = useState()
+    useEffect(() => {
+      const request = new AbortController()
+      Promise.resolve().then(() => readFile(sessionId, file, request.signal)).catch(() => null)
+        .then((text) => { if (!request.signal.aborted) setHtml(text) })
+      return () => request.abort()
+    }, [sessionId, file])
+    if (html === undefined) return h('div', { className: 'shashani-visual-wait' })
+    return html === null ? h(Note, { text: `The file ${file} could not be read.` }) : h(SealedPage, { ...page, html })
+  }
+
+  const APP_NOTES = {
+    stopped: 'This app is not running. Start it, or ask for it to be started, then try again.',
+    refused: 'This app does not let other pages show it. Open it in the browser instead.',
+    elsewhere: 'Only an app on the computer that runs dsh can be shown here.',
+  }
+
+  function AppPage({ app, title, isFilling }) {
+    const address = checkPath && appAddress(app, location)
+    const [tries, setTries] = useState(0)
+    const [state, setState] = useState()
+    useEffect(() => {
+      if (!address) return setState('elsewhere')
+      const request = new AbortController()
+      setState(undefined)
+      fetch(`${checkPath}?${new URLSearchParams({ app: address })}`, { signal: request.signal })
+        .then(async response => response.ok ? (await response.json()).state : 'elsewhere')
+        .catch(() => 'stopped')
+        .then((next) => { if (!request.signal.aborted) setState(next) })
+      return () => request.abort()
+    }, [address, tries])
+    if (state === undefined) return h('div', { className: 'shashani-visual-wait' })
+    if (state !== 'ready') {
+      return h(Note, { text: APP_NOTES[state] }, state === 'stopped' && h(ui.Button, { variant: 'outline', size: 'sm', onClick: () => setTries(tries + 1) }, 'Try again'))
+    }
+    return h(Page, { height: HEIGHT.max, isFilling }, h('iframe', { title, src: address, 'data-app': '', sandbox: 'allow-scripts allow-forms allow-same-origin', referrerPolicy: 'no-referrer' }))
+  }
+
+  const IconButton = ({ label, icon, onClick }) => h(ui.Tooltip, { label, side: 'top' },
+    h('button', { type: 'button', className: 'shashani-visual-icon', 'aria-label': label, onClick }, h(icon, { size: 16 })))
+
+  function Visual({ kind, code, title = 'Visual', at = 0, isFilling = false, sessionId, useTheme }) {
+    const id = `shashani-visual-${useId().replace(/\W/g, '')}`
+    const designs = useMemo(() => KINDS[kind](code), [kind, code])
+    const [picked, setPicked] = useState(at)
+    const [error, setError] = useState()
+    const design = designs[picked] ?? designs[0]
+    useEffect(() => setError(undefined), [design])
+    if (!design) return h('section', { className: 'shashani-visual' }, h(Note, { text: 'This prototype names no page.' }))
+    const isChoice = designs.length > 1
+    const message = box.current
+    const label = design.name ? `${title}: ${design.name}` : title
+    const page = { key: picked, title: label, sessionId, isFilling, useTheme, onError: setError }
+    const letter = String.fromCharCode(65 + designs.indexOf(design))
+    return h('section', { className: 'shashani-visual', 'aria-label': title, 'data-fill': isFilling ? '' : undefined },
+      h('header', null,
+        h('span', { className: 'shashani-visual-title', title: label }, isChoice ? title : label),
+        design.app && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/]|$)/i.test(design.app)
+          && h(IconButton, { label: 'Open in the browser', icon: ui.IconLinkOutlineRegular, onClick: () => window.open(design.app, '_blank', 'noopener,noreferrer') }),
+        !isFilling && openTab && h(IconButton, { label: 'Open in the sidebar', icon: ui.IconFullscreenOutlineRegular, onClick: () => openTab({ kind, code, title, at: designs.indexOf(design) }) })),
+      isChoice && h('div', { className: 'shashani-visual-designs' }, h(ui.SegmentedControl, {
+        id, value: String(designs.indexOf(design)), label: 'Designs', onChange: value => setPicked(Number(value)),
+        options: designs.map(({ name }, index) => ({ value: String(index), label: name || `Design ${String.fromCharCode(65 + index)}` })),
+      })),
+      h('div', { style: { display: 'contents' }, ...isChoice && { id: `${id}-${designs.indexOf(design)}-panel`, role: 'tabpanel', 'aria-labelledby': `${id}-${designs.indexOf(design)}` } },
+        design.app ? h(AppPage, { ...page, app: design.app }) : design.file ? h(FilePage, { ...page, file: design.file }) : h(SealedPage, { ...page, html: design.html })),
+      error && h(Note, { text: `Something in this page does not work: ${error}` }, message && h(ui.Button, {
+        variant: 'outline', size: 'sm', onClick: () => message.write(sessionId, `“${label}” does not work: ${error} Fix it and show it again.`),
+      }, `Ask ${message.agentName(sessionId)} to fix`)),
+      isChoice && message && h('footer', null, h(ui.Button, {
+        variant: 'primary', size: 'sm', onClick: () => message.write(sessionId, `Go with ${letter}${design.name ? ` (${design.name})` : ''} for “${title}”.`),
+      }, 'Choose this design')))
+  }
+
+  function Block({ lang, code, meta, streaming, sessionId, useTheme }) {
+    const title = meta?.trim() || undefined
+    if (!streaming) return h(Visual, { kind: lang, code, title, sessionId, useTheme })
+    return h('section', { className: 'shashani-visual', 'aria-busy': true },
+      h('header', null, h('span', { className: 'shashani-visual-title' }, `Drawing ${title ?? 'a visual'}…`)), h('div', { className: 'shashani-visual-wait' }))
+  }
+
+  function Tab({ sessionId, useTabInfo, useTheme }) {
+    const { params, revision } = useTabInfo().tab.navigation
+    // dsh does not keep the page of a tab when the browser reloads.
+    if (!params?.code) return h('div', { className: 'shashani-visual', 'data-fill': '' }, h(Note, { text: 'Open the visual again from the chat.' }))
+    return h(Visual, { ...params, key: revision, isFilling: true, sessionId, useTheme })
+  }
+
+  for (const kind of Object.keys(KINDS)) {
+    ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({ name: 'conversation.chat.markdown.fence', key: kind, id: `shashani-factory.${kind}` }, Block))
+  }
+  ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB }, Tab))
+  ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: TAB }, () => h(Fragment, null,
+    h('svg', { width: 16, height: 16, viewBox: '6 6 24 24', fill: 'none', stroke: '#D97757', strokeWidth: 2.5, 'aria-hidden': true },
+      h('rect', { x: 8, y: 9, width: 20, height: 18, rx: 3 }), h('path', { d: 'M8 15H28M15.5 15V27' })), 'Visual')))
 }

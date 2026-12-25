@@ -21,8 +21,9 @@ const EXTRAS_DIR = fileURLToPath(new URL('../skills/extras', import.meta.url))
 export const EXTRAS: Record<string, string[]> = {
   'setup-matt-pocock-skills': ['labels', 'stop'],
   'grill-with-docs': ['stop'],
-  'to-spec': ['labels', 'stop'],
-  'to-tickets': ['labels', 'stop'],
+  prototype: ['visuals'],
+  'to-spec': ['labels', 'stop', 'visuals'],
+  'to-tickets': ['labels', 'stop', 'visuals'],
   triage: ['labels'],
   wayfinder: ['wayfinder', 'stop'],
   implement: ['implement', 'tickets', 'screenshots'],

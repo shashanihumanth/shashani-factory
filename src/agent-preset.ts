@@ -34,6 +34,7 @@ export async function* apply(ctx: Context): AsyncGenerator<() => Promise<void>, 
       },
       { id: 'factory-skill-extras', name: 'shashani-factory/skill-extras' },
       { id: 'factory-skill-reminder', name: 'shashani-factory/skill-reminder' },
+      { id: 'factory-visual-guide', name: 'shashani-factory/visual-guide' },
     ],
   })
 }

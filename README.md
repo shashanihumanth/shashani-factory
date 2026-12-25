@@ -42,6 +42,7 @@ The skill files stay unchanged. When one of these skills is loaded, the agent ge
 | `/implement`, `/implement-spec` | A comment on the ticket when work starts, and a detailed one when it is done |
 | `/implement-spec` | CI on the integration branch after every ticket, progress comments on the spec, and cleanup. You decide when it is merged |
 | `/implement`, `/implement-spec`, `pr` | Before and after screenshots in a table when something visible changes, at most 5 rows in a pull request |
+| `prototype`, `/to-spec`, `/to-tickets` | Prototypes and approved designs in the chat, see [Visual](#visual) |
 | `/wayfinder` | No pull requests or CI for the map, and its research and prototype branches are kept |
 
 Tickets can live on GitHub or in local files. Screenshots on GitHub need a `gh` version with `--attach`.
@@ -89,6 +90,30 @@ For both the section and the tab:
 - It updates while you look at it: Git every 10 seconds, pull requests and CI every 30 seconds, and both when the agent starts or finishes a turn.
 - Pull requests and CI need the [`gh`](https://cli.github.com/) CLI, signed in. Without it, the stages come from Git alone.
 - People you share dsh with do not see it.
+- It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
+
+### Visual
+
+Lets the agent draw in the chat. Mockups, diagrams and prototypes appear in the reply as working pages, so you can see an idea before it is built.
+
+| Light | Dark |
+|---|---|
+| ![Three designs of a jobs dashboard drawn in a chat in light mode](docs/images/visual-light.png) | ![Three designs of a jobs dashboard drawn in a chat in dark mode](docs/images/visual-dark.png) |
+
+In the Factory preset, Veda draws when you ask to see something, ask what it will look like, or say that you cannot picture it. When you only hesitate, she offers to draw and waits. Other presets show drawings too, but their agents are not told how to make them.
+
+- When the design is open, she draws several, and each has a tab. **Choose this design** writes your choice into the message box. You can add to it, such as "but with the header of the first one", and send it.
+- The arrows open the page larger in the right sidebar. After you reload the browser, open it again from the chat.
+- A screen of your project takes its colors, fonts and spacing from your code. Everything else uses the colors of the chat, in light and dark.
+- A drawn page is sealed: it cannot reach the internet, dsh or your files. When something in it does not work, the card says so and has a button that asks for a fix.
+- The approved design is what gets built. For a spec or tickets it is saved on a `prototype/` branch.
+
+Prototypes from the `prototype` skill run in the chat too:
+
+![A running prototype with three designs, in the chat and in the right sidebar](docs/images/prototype-dark.png)
+
+- Screen designs are shown live from your app, while it runs on the same computer as dsh. An app that stopped, or that does not let other pages show it, gets a message instead.
+- To keep your dsh login away from the app, it opens under the other name of your computer: `localhost` instead of `127.0.0.1`, or the reverse. Because of that, most apps show you as signed out there. **Open in the browser** shows the app at its own address.
 - It needs the **Shashani Factory** component of the bundle. Refresh the page after you switch it on or off.
 
 ### Theme
